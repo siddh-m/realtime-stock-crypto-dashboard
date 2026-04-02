@@ -38,6 +38,7 @@
 - API fetch pattern in hooks: parse `{ data: T }` from response, throw on non-ok status for TanStack Query error handling
 - Asset detail components go in `components/asset/` directory
 - React strict lint forbids `setState` inside `useEffect` — use conditional rendering to mount/unmount child components with fresh initial state instead
+- ESLint `react-hooks/immutability` forbids reassigning variables inside useMemo — use for-loop + push pattern instead of map with mutable accumulator
 - Watchlist API: GET `/api/watchlist?symbol=X` checks status, POST `/api/watchlist` toggles (auto-creates default watchlist if none exists)
 - `next/image` with `unoptimized` prop for external logos (Finnhub/CoinGecko) since domains are dynamic
 - Price history caching: `getOrFetchHistory()` in `lib/services/price-history.ts` checks DB → fills gaps from API → returns from DB
@@ -447,4 +448,19 @@
   - Daily P&L is an approximation: `(quantity * livePrice * changePercent) / 100` per holding
   - `asset-stats.tsx` has its own compact `formatCurrency` ($1.5B, $2.3M) which is intentionally different from the shared version
   - All quality checks (typecheck, lint, build) pass after consolidation
+---
+
+## 2026-04-02 - US-023
+- Created AllocationChart component at components/charts/allocation-chart.tsx with custom SVG donut chart
+- SVG donut uses stroke-dasharray/stroke-dashoffset technique — no external charting library needed
+- 12-color HSL palette for visually distinct segments
+- Hover interaction: segment thickens on hover, center shows asset name/value/percentage; legend items highlight in sync
+- Toggle between "By Asset" (per-holding) and "By Type" (Stocks vs Crypto) allocation views using local useState
+- Integrated into dashboard-content.tsx between P&L Summary and Live Prices sections
+- Files changed: components/charts/allocation-chart.tsx (new), components/dashboard/dashboard-content.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - ESLint `react-hooks/immutability` rule forbids reassigning let variables inside useMemo callbacks — use a for-loop with push instead of map with mutable accumulator
+  - SVG donut pattern: circles with stroke-dasharray `{arc} {gap}` and stroke-dashoffset `-{cumulativeOffset}`, rotated -90deg to start at top
+  - formatPercent from lib/utils/format.ts adds a "+" prefix — strip it with `.replace("+", "")` when sign isn't desired
+  - AllocationChart accepts same Holding shape as other dashboard components — easy to reuse on portfolio page
 ---

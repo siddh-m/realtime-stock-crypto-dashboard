@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SummaryCards } from "@/components/dashboard/summary-cards";
 import { PnlSummary } from "@/components/dashboard/pnl-summary";
 import { PriceCardGrid } from "@/components/dashboard/price-card-grid";
+import { AllocationChart } from "@/components/charts/allocation-chart";
 
 export interface Holding {
   symbol: string;
@@ -58,6 +59,8 @@ export function DashboardContent({ holdings }: DashboardContentProps) {
         <h3 className="mb-4 text-lg font-semibold">P&L Summary</h3>
         <PnlSummary holdings={holdings} />
       </div>
+
+      <AllocationChart holdings={holdings} />
 
       <div>
         <h3 className="mb-4 text-lg font-semibold">Live Prices</h3>

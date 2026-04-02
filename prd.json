@@ -345,7 +345,7 @@
         "A toggle switches between per-asset and per-type (Stocks vs Crypto) allocation views"
       ],
       "priority": 23,
-      "passes": false,
+      "passes": true,
       "notes": "Two implementation options: (1) Custom SVG donut using stroke-dasharray -- lightweight, no extra dependency. (2) Install recharts for more features: npm i recharts. Recommend option 1 for simplicity: render SVG circles with calculated dasharray offsets. Color palette: define array of 12 distinct HSL colors. Legend: grid of colored dots + asset names + percentages. Toggle: use local useState or shadcn Tabs to switch between views. Calculate: percentage = (assetValue / totalValue) * 100."
     },
     {
