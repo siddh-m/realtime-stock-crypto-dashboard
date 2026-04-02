@@ -57,6 +57,8 @@
 - Watchlist API: GET `/api/watchlist` (no params) returns all watchlists with items; `?symbol=X` checks status
 - Watchlist CRUD: PUT `/api/watchlist` creates, PATCH/DELETE `/api/watchlist/[id]`, POST/DELETE `/api/watchlist/[id]/items`
 - Responsive tables: render `<Table>` with `hidden md:block` and Card-based layout with `md:hidden` for mobile
+- Next.js 16 error boundaries use `unstable_retry` prop (not `reset`) — see `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md`
+- TanStack Query v5 global error callbacks: use `QueryCache({ onError })` and `MutationCache({ onError })` in `new QueryClient()`
 
 ---
 
@@ -606,4 +608,21 @@
   - shadcn/ui globals.css already ships with `.dark` class CSS variables — no additional dark mode styles needed
   - ThemeProvider must wrap components that use `useTheme()` — place it high in the provider tree
   - CandlestickChart recreates on `dark` change via useEffect dependency — theme switches trigger a full chart rebuild
+---
+
+## 2026-04-02 - US-031
+- Implemented error handling and loading states across the application
+- Created `app/error.tsx` — client error boundary with `unstable_retry` (Next.js 16 API), friendly UI with AlertTriangle icon, error digest display
+- Created `app/global-error.tsx` — root-level error boundary with own `<html>`/`<body>` tags (Next.js 16 requirement)
+- Created `app/not-found.tsx` — 404 page with FileQuestion icon and "Back to Dashboard" link
+- Created `app/(dashboard)/loading.tsx` — skeleton layout mirroring dashboard structure (summary cards, P&L, allocation chart, price cards)
+- Updated `app/providers.tsx` — added `QueryCache`/`MutationCache` with global `onError` handlers firing sonner toast notifications, added exponential backoff `retryDelay`
+- Verified all existing data-fetching components already use content-shaped skeleton loaders (summary-cards, pnl-summary, portfolio-content, transactions-content, alerts-content, watchlist-content, asset-detail-content, price-card-skeleton)
+- Files changed: app/error.tsx (new), app/global-error.tsx (new), app/not-found.tsx (new), app/(dashboard)/loading.tsx (new), app/providers.tsx, prd.json
+- **Learnings for future iterations:**
+  - Next.js 16 error boundaries use `unstable_retry` prop instead of `reset` — check `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md`
+  - `global-error.tsx` must define its own `<html>` and `<body>` since it replaces root layout
+  - TanStack Query v5: use `QueryCache({ onError })` and `MutationCache({ onError })` for global error callbacks — `defaultOptions.queries.onError` was removed in v5
+  - All data-fetching components in this codebase already had content-shaped skeletons — no additional skeleton work needed
+  - `retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30_000)` gives 1s, 2s, 4s backoff capped at 30s
 ---

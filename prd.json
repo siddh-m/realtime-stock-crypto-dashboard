@@ -465,7 +465,7 @@
         "A not-found.tsx page handles 404s with a helpful message and link back to dashboard"
       ],
       "priority": 31,
-      "passes": false,
+      "passes": true,
       "notes": "app/error.tsx: 'use client' component with error and reset props, shows error message and retry Button. app/not-found.tsx: friendly 404 with illustration and Link to /dashboard. Loading skeletons: create DashboardSkeleton mirroring layout with shadcn Skeleton components. For TanStack Query errors: configure onError globally in QueryClient to show toast. Add retry with exponential backoff: retry: 3, retryDelay: attempt => Math.min(1000 * 2 ** attempt, 30000)."
     },
     {
