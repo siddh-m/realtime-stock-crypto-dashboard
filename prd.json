@@ -30,7 +30,7 @@
         "Foundational components (Button, Card, Input, Label) are added and render correctly"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Run npx shadcn@latest init and follow prompts. Choose style: new-york, base color: neutral, CSS variables: yes. Then add foundational components: npx shadcn@latest add button card input label. These will be used heavily throughout the app. Verify Button renders on the home page with correct Tailwind styling."
     },
     {

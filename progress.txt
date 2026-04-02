@@ -22,3 +22,15 @@
   - `npm run lint`, `npx tsc --noEmit`, and `npm run build` all pass cleanly
   - Next.js 16 docs are at `node_modules/next/dist/docs/` — read them before writing code per AGENTS.md
 ---
+
+## 2026-04-02 - US-002
+- Verified shadcn/ui was already initialized (base-nova style, neutral base color, CSS variables)
+- Added Card, Input, Label components via `npx shadcn@latest add card input label`
+- Updated app/page.tsx to render all four foundational components (Button, Card, Input, Label)
+- Files changed: app/page.tsx, components/ui/card.tsx, components/ui/input.tsx, components/ui/label.tsx, prd.json
+- **Learnings for future iterations:**
+  - shadcn/ui v4 base-nova style uses `@base-ui/react` primitives (e.g., Button uses `@base-ui/react/button`, Input uses `@base-ui/react/input`)
+  - Card component supports `size` prop ("default" | "sm") and uses data-slot attributes for composition
+  - `npx shadcn@latest add <component> --yes` skips confirmation prompts
+  - All four foundational components pass typecheck, lint, and build
+---
