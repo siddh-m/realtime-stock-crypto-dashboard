@@ -5,6 +5,7 @@
 - ESLint uses flat config (eslint.config.mjs) with eslint-config-next
 - External API services go in `lib/services/` — return `Result<T>` type `{ success, data?, error? }` for consistent error handling
 - API response types go in `types/` directory (e.g., `types/finnhub.ts`, `types/coingecko.ts`)
+- CoinGecko uses coin IDs not tickers — use `TICKER_TO_COINGECKO_ID` map or `resolveTickerToCoinId()` from `lib/services/coingecko.ts`
 - Path alias: `@/*` maps to `./*` root
 - `.env.example` lists all required env vars; `.env` is gitignored
 - MUST read `node_modules/next/dist/docs/` before writing Next.js code (AGENTS.md requirement)
@@ -212,4 +213,22 @@
   - FinnhubSearchResult wraps matches in `.result` array with `.count` — unwrap in searchSymbol to return flat array
   - Rate limiter uses module-level array (process-scoped) — works for server-side Next.js since API routes share the same Node process
   - CandleResolution type union ('1'|'5'|'15'|'30'|'60'|'D'|'W'|'M') ensures only valid resolutions are passed
+---
+
+## 2026-04-02 - US-012
+- Created TypeScript interfaces for all CoinGecko API response types in types/coingecko.ts
+- Created CoinGecko service at lib/services/coingecko.ts with four exported functions: getCoinPrice, searchCoins, getCoinMarketData, getCoinOHLC
+- Implemented sliding-window rate limiter (max 30 requests per minute for demo tier)
+- All functions return typed Result<T> objects (reusing Result type from types/finnhub.ts)
+- Authentication via x-cg-demo-api-key header using COINGECKO_API_KEY env var
+- Created TICKER_TO_COINGECKO_ID mapping for 50 common crypto tickers to CoinGecko coin IDs
+- Created resolveTickerToCoinId utility that checks static mapping first, falls back to search API
+- Files changed: types/coingecko.ts, lib/services/coingecko.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - CoinGecko uses coin IDs (slugified names like "bitcoin") not ticker symbols — always resolve tickers via TICKER_TO_COINGECKO_ID map or search fallback
+  - CoinGecko demo tier uses x-cg-demo-api-key header (not query parameter like Finnhub)
+  - CoinGecko OHLC endpoint returns array of tuples [timestamp, open, high, low, close] — no volume data in OHLC
+  - CoinGecko /coins/{id} endpoint has many optional fields — use query params (localization=false, tickers=false, etc.) to minimize response size
+  - OHLCDays type constrains to valid values: 1, 7, 14, 30, 90, 180, 365
+  - Result<T> type is shared between Finnhub and CoinGecko services (defined in types/finnhub.ts) — consider moving to a shared types file if more services are added
 ---

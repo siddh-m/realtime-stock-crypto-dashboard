@@ -180,7 +180,7 @@
         "A coin ID mapping utility maps common tickers (BTC, ETH) to CoinGecko IDs (bitcoin, ethereum)"
       ],
       "priority": 12,
-      "passes": false,
+      "passes": true,
       "notes": "CoinGecko Demo base: https://api.coingecko.com/api/v3. Endpoints: /simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true, /search?query=bitcoin, /coins/bitcoin/market_chart?vs_currency=usd&days=30, /coins/bitcoin/ohlc?vs_currency=usd&days=30. Pass x-cg-demo-api-key header with COINGECKO_API_KEY from process.env. CoinGecko uses coin IDs not tickers -- create a mapping object for top 50 coins and a search fallback for unknown tickers."
     },
     {
