@@ -1,3 +1,24 @@
 # Codebase Patterns
+- Next.js 16.2.2 with App Router, TypeScript strict mode, Tailwind CSS 4 (CSS-first config, no tailwind.config.js)
+- shadcn/ui v4 already initialized with base-nova style, neutral base color, CSS variables
+- Use `@import "tailwindcss"` and `@theme inline {}` in globals.css (Tailwind CSS 4 pattern)
+- ESLint uses flat config (eslint.config.mjs) with eslint-config-next
+- Path alias: `@/*` maps to `./*` root
+- `.env.example` lists all required env vars; `.env` is gitignored
+- MUST read `node_modules/next/dist/docs/` before writing Next.js code (AGENTS.md requirement)
 
-(Ralph will populate this file as it discovers patterns and conventions during implementation.)
+---
+
+## 2026-04-02 - US-001
+- Verified existing Next.js 16.2.2 scaffold meets all acceptance criteria
+- Updated package.json name from "temp-next-app" to "realtime-stock-crypto-dashboard"
+- Updated app/layout.tsx metadata (title/description) for the project
+- Files changed: package.json, app/layout.tsx, prd.json
+- **Learnings for future iterations:**
+  - Project was pre-scaffolded with create-next-app and shadcn/ui already initialized
+  - shadcn/ui components.json uses "base-nova" style (not "new-york" as PRD notes suggest — already initialized differently)
+  - Tailwind CSS 4 uses `@theme inline` directive in globals.css, no separate tailwind.config.js needed
+  - ESLint flat config format is used (eslint.config.mjs), not legacy .eslintrc
+  - `npm run lint`, `npx tsc --noEmit`, and `npm run build` all pass cleanly
+  - Next.js 16 docs are at `node_modules/next/dist/docs/` — read them before writing code per AGENTS.md
+---

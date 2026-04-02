@@ -15,7 +15,7 @@
         "npm run dev starts the dev server successfully and the default page renders at localhost:3000"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "Use npx create-next-app@latest --typescript --tailwind --eslint --app --src-dir=false. Tailwind CSS 4 uses CSS-first config: add @import 'tailwindcss'; and @theme { --color-primary: ...; } in globals.css. No tailwind.config.js needed. Verify with npm run build that there are no errors. Add a .env.example file listing all required env vars."
     },
     {
