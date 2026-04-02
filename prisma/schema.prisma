@@ -22,8 +22,9 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts   Account[]
+  sessions   Session[]
+  portfolios Portfolio[]
 }
 
 model Account {
@@ -60,4 +61,73 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+// --- Portfolio & Asset Models ---
+
+enum AssetType {
+  STOCK
+  CRYPTO
+}
+
+enum TransactionType {
+  BUY
+  SELL
+}
+
+model Asset {
+  id           String    @id @default(cuid())
+  symbol       String    @unique
+  name         String
+  type         AssetType
+  currentPrice Decimal   @default(0) @db.Decimal(18, 8)
+  lastUpdated  DateTime  @default(now())
+  logoUrl      String?
+
+  portfolioAssets PortfolioAsset[]
+  transactions    Transaction[]
+
+  @@index([symbol])
+}
+
+model Portfolio {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolioAssets PortfolioAsset[]
+  transactions    Transaction[]
+
+  @@index([userId])
+}
+
+model PortfolioAsset {
+  id          String  @id @default(cuid())
+  portfolioId String
+  assetId     String
+  quantity    Decimal @db.Decimal(18, 8)
+  avgBuyPrice Decimal @db.Decimal(18, 8)
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, assetId])
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  portfolioId String
+  assetId     String
+  type        TransactionType
+  quantity    Decimal         @db.Decimal(18, 8)
+  price       Decimal         @db.Decimal(18, 8)
+  total       Decimal         @db.Decimal(18, 8)
+  timestamp   DateTime        @default(now())
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
 }
