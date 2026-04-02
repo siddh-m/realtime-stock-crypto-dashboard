@@ -43,6 +43,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, Plus, Pencil, Trash2, X, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -52,6 +53,20 @@ import { AddToWatchlistDialog } from './add-to-watchlist-dialog';
 import { Sparkline } from './sparkline';
 import type { WatchlistItemData, WatchlistData } from '@/types/api';
 
+/** Shared hook to get live data for a watchlist item */
+function useWatchlistItemData(item: WatchlistItemData) {
+  const assetType = item.asset.type === 'STOCK' ? 'stock' : 'crypto';
+  const { data: quote } = useAssetQuote(item.asset.symbol, assetType as 'stock' | 'crypto');
+  const { data: history } = useAssetHistory(item.asset.symbol, assetType as 'stock' | 'crypto', '1W');
+
+  const price = quote?.price ?? Number(item.asset.currentPrice);
+  const change = quote?.changePercent ?? 0;
+  const isPositive = change >= 0;
+  const sparkData = history ? history.map((c) => c.close) : [];
+
+  return { assetType, price, change, isPositive, sparkData };
+}
+
 /** Row with live price data and sparkline for one watchlist item */
 function WatchlistItemRow({
   item,
@@ -60,17 +75,8 @@ function WatchlistItemRow({
   item: WatchlistItemData;
   watchlistId: string;
 }) {
-  const assetType = item.asset.type === 'STOCK' ? 'stock' : 'crypto';
-  const { data: quote } = useAssetQuote(item.asset.symbol, assetType as 'stock' | 'crypto');
-  const { data: history } = useAssetHistory(item.asset.symbol, assetType as 'stock' | 'crypto', '1W');
+  const { assetType, price, change, isPositive, sparkData } = useWatchlistItemData(item);
   const removeItem = useRemoveWatchlistItem();
-
-  const price = quote?.price ?? Number(item.asset.currentPrice);
-  const change = quote?.changePercent ?? 0;
-  const isPositive = change >= 0;
-
-  // Extract close prices from 7-day history for sparkline
-  const sparkData = history ? history.map((c) => c.close) : [];
 
   return (
     <TableRow>
@@ -131,6 +137,64 @@ function WatchlistItemRow({
   );
 }
 
+/** Mobile card for a single watchlist item */
+function WatchlistItemCard({
+  item,
+  watchlistId,
+}: {
+  item: WatchlistItemData;
+  watchlistId: string;
+}) {
+  const { assetType, price, change, isPositive, sparkData } = useWatchlistItemData(item);
+  const removeItem = useRemoveWatchlistItem();
+
+  return (
+    <Card size="sm">
+      <CardContent className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Link
+            href={`/asset/${item.asset.symbol}?type=${assetType}`}
+            className="hover:underline"
+          >
+            <span className="font-semibold">{item.asset.symbol}</span>
+            <Badge variant="outline" className="ml-2 text-xs">{assetType}</Badge>
+            <p className="text-xs text-muted-foreground">{item.asset.name}</p>
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              removeItem.mutate(
+                { watchlistId, assetId: item.assetId },
+                {
+                  onSuccess: () => toast.success(`${item.asset.symbol} removed`),
+                  onError: (err: Error) => toast.error(err.message),
+                },
+              )
+            }
+            disabled={removeItem.isPending}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-medium">{formatCurrency(price)}</span>
+          <span
+            className={cn(
+              'inline-flex items-center gap-0.5 text-sm',
+              isPositive ? 'text-green-500' : 'text-red-500',
+            )}
+          >
+            {isPositive ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
+            {formatPercent(change)}
+          </span>
+        </div>
+        <Sparkline data={sparkData} width={120} height={28} />
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Renders the table of items for a single watchlist */
 function WatchlistTable({ watchlist }: { watchlist: WatchlistData }) {
   if (watchlist.items.length === 0) {
@@ -144,29 +208,43 @@ function WatchlistTable({ watchlist }: { watchlist: WatchlistData }) {
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Asset</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead className="text-right">Price</TableHead>
-            <TableHead className="text-right">24h Change</TableHead>
-            <TableHead>7d Trend</TableHead>
-            <TableHead className="w-[60px]" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {watchlist.items.map((item) => (
-            <WatchlistItemRow
-              key={item.id}
-              item={item}
-              watchlistId={watchlist.id}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      {/* Desktop table */}
+      <div className="hidden md:block rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Asset</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead className="text-right">Price</TableHead>
+              <TableHead className="text-right">24h Change</TableHead>
+              <TableHead>7d Trend</TableHead>
+              <TableHead className="w-[60px]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {watchlist.items.map((item) => (
+              <WatchlistItemRow
+                key={item.id}
+                item={item}
+                watchlistId={watchlist.id}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Mobile card layout */}
+      <div className="space-y-3 md:hidden">
+        {watchlist.items.map((item) => (
+          <WatchlistItemCard
+            key={item.id}
+            item={item}
+            watchlistId={watchlist.id}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -357,17 +435,19 @@ export function WatchlistContent() {
       </div>
 
       <Tabs value={currentTab} onValueChange={setActiveTab}>
-        <div className="flex items-center gap-2">
-          <TabsList>
-            {lists.map((wl) => (
-              <TabsTrigger key={wl.id} value={wl.id}>
-                {wl.name}
-                <Badge variant="outline" className="ml-1.5 text-xs">
-                  {wl.items.length}
-                </Badge>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="overflow-x-auto">
+            <TabsList>
+              {lists.map((wl) => (
+                <TabsTrigger key={wl.id} value={wl.id}>
+                  {wl.name}
+                  <Badge variant="outline" className="ml-1.5 text-xs">
+                    {wl.items.length}
+                  </Badge>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
           {activeWatchlist && <WatchlistActions watchlist={activeWatchlist} />}
         </div>
 

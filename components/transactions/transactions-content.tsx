@@ -79,12 +79,12 @@ export function TransactionsContent() {
           <TransactionsTable transactions={transactions} />
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground text-center sm:text-left">
                 Showing {(page - 1) * pageSize + 1}–
                 {Math.min(page * pageSize, total)} of {total}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -92,7 +92,7 @@ export function TransactionsContent() {
                   onClick={() => setPage((p) => p - 1)}
                 >
                   <ChevronLeft className="size-4" />
-                  Previous
+                  <span className="hidden sm:inline">Previous</span>
                 </Button>
                 <span className="text-sm text-muted-foreground">
                   {page} / {totalPages}
@@ -103,7 +103,7 @@ export function TransactionsContent() {
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Next
+                  <span className="hidden sm:inline">Next</span>
                   <ChevronRight className="size-4" />
                 </Button>
               </div>

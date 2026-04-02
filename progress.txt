@@ -56,6 +56,7 @@
 - shadcn/ui v4 Tabs: `value`/`onValueChange` on `<Tabs>`, `value` on `<TabsTrigger>` (from @base-ui/react/tabs)
 - Watchlist API: GET `/api/watchlist` (no params) returns all watchlists with items; `?symbol=X` checks status
 - Watchlist CRUD: PUT `/api/watchlist` creates, PATCH/DELETE `/api/watchlist/[id]`, POST/DELETE `/api/watchlist/[id]/items`
+- Responsive tables: render `<Table>` with `hidden md:block` and Card-based layout with `md:hidden` for mobile
 
 ---
 
@@ -555,4 +556,36 @@
   - Sparkline: simple SVG polyline mapping data to x,y coordinates with min/max normalization — no library needed
   - Next.js 16 dynamic route params are `Promise<{ id: string }>` — must `await params`
   - WatchlistItemRow uses useAssetQuote + useAssetHistory per row for live data — TanStack Query deduplicates and caches
+---
+
+## 2026-04-02 - US-028
+- Built command palette (Cmd+K / Ctrl+K) for searching stocks and crypto
+- Added shadcn Command component (cmdk-based), Zustand search store with persist middleware for recent searches
+- CommandPalette fires two parallel useAssetSearch queries (stock + crypto), groups results under headings
+- Recent searches (last 10) shown when palette opens with empty query, stored in localStorage
+- Selecting a result navigates to `/asset/[symbol]?type=stock|crypto` and saves to recent searches
+- Search trigger button added to header with keyboard shortcut hint
+- Files changed: prd.json, progress.txt, package.json, package-lock.json, components/ui/command.tsx, components/ui/input-group.tsx, components/ui/textarea.tsx, stores/search-store.ts, components/search/command-palette.tsx, components/layout/header.tsx, app/(dashboard)/layout.tsx
+- **Learnings for future iterations:**
+  - shadcn/ui v4 Command component uses cmdk under the hood — use `shouldFilter={false}` when doing server-side search
+  - React strict lint forbids setState in useEffect — handle query reset in onOpenChange callback instead
+  - Dispatch synthetic KeyboardEvent to trigger Cmd+K from a button: `document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))`
+  - Zustand `persist` middleware with `name: "search-store"` stores recent searches in localStorage automatically
+---
+
+## 2026-04-02 - US-029
+- Implemented responsive mobile layout across all table-heavy pages
+- Sidebar → Sheet on mobile was already implemented (sidebar.tsx has `hidden md:flex`, header.tsx has Sheet with hamburger `md:hidden`)
+- Price cards already responsive (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`)
+- Charts already responsive (ResizeObserver + `w-full`, touch support native in lightweight-charts)
+- Added mobile card-based layouts (below `md` breakpoint) for: HoldingsTable, TransactionsTable, WatchlistTable, AlertsTable
+- Each table uses `hidden md:block` for desktop Table view, `md:hidden` for mobile Card-based stacked view
+- Made pagination controls stack vertically on mobile with abbreviated button labels
+- Made watchlist tabs horizontally scrollable on mobile with `overflow-x-auto`
+- Files changed: components/portfolio/holdings-table.tsx, components/transactions/transactions-table.tsx, components/transactions/transactions-content.tsx, components/watchlist/watchlist-content.tsx, components/alerts/alerts-content.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Pattern for responsive tables: render both `<Table>` (hidden on mobile) and card-based layout (hidden on desktop) using `hidden md:block` / `md:hidden` Tailwind classes
+  - Extract shared data-fetching logic into custom hooks (e.g. `useWatchlistItemData`) when both desktop and mobile views need the same data
+  - shadcn/ui Card with `size="sm"` works well for mobile card layouts
+  - Watchlist TabsList can overflow on mobile — wrap with `overflow-x-auto` div
 ---

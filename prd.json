@@ -435,7 +435,7 @@
         "Charts fill full width on mobile and support touch gestures natively"
       ],
       "priority": 29,
-      "passes": false,
+      "passes": true,
       "notes": "Use Tailwind responsive prefixes: hidden md:flex, md:hidden, etc. Sidebar: render both fixed sidebar (hidden on mobile) and Sheet sidebar (hidden on desktop) controlled by a useMediaQuery hook or Tailwind classes. Tables: use a component that renders Table on desktop and a stacked Card layout on mobile. lightweight-charts handles touch natively. Test with Chrome DevTools responsive mode at 375px, 768px, 1024px widths."
     },
     {

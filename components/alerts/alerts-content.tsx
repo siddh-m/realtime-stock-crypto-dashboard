@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
 import { Bell, ArrowUp, ArrowDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/format";
 import { toast } from "sonner";
@@ -90,7 +91,9 @@ export function AlertsContent() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <>
+        {/* Desktop table */}
+        <div className="hidden md:block rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -143,6 +146,55 @@ export function AlertsContent() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Mobile card layout */}
+        <div className="space-y-3 md:hidden">
+          {alertList.map((alert) => (
+            <Card key={alert.id} size="sm">
+              <CardContent className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold">{alert.symbol}</span>
+                    <p className="text-xs text-muted-foreground">{alert.name}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <AlertStatusBadge alert={alert} />
+                    <Switch
+                      checked={alert.isActive}
+                      disabled={alert.isTriggered || toggleMutation.isPending}
+                      onCheckedChange={(checked: boolean) =>
+                        toggleMutation.mutate({ id: alert.id, isActive: checked })
+                      }
+                      size="sm"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Condition</span>
+                    <span className="flex items-center gap-1">
+                      {alert.condition === "ABOVE" ? (
+                        <ArrowUp className="size-3 text-green-500" />
+                      ) : (
+                        <ArrowDown className="size-3 text-red-500" />
+                      )}
+                      {alert.condition}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Current</span>
+                    <span>{formatCurrency(alert.currentPrice)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Target</span>
+                    <span className="font-medium">{formatCurrency(alert.targetPrice)}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        </>
       )}
     </div>
   );
