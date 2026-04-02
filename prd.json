@@ -270,7 +270,7 @@
         "Creating a transaction atomically updates PortfolioAsset quantity and recalculates avgBuyPrice"
       ],
       "priority": 18,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add select popover calendar. Cost basis on BUY: newAvg = ((oldQty * oldAvg) + (newQty * newPrice)) / (oldQty + newQty). On SELL: reduce quantity, keep avgBuyPrice unchanged, validate sellQty <= currentQty. Use Prisma.$transaction for atomic update. Paginate with cursor-based or offset pagination (limit=20). Date picker: use shadcn Calendar + Popover pattern."
     },
     {

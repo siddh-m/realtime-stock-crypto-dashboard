@@ -3,6 +3,11 @@ export const portfolioKeys = {
   holdings: () => [...portfolioKeys.all, 'holdings'] as const,
 };
 
+export const transactionKeys = {
+  all: ['transactions'] as const,
+  list: (page?: number) => [...transactionKeys.all, 'list', page ?? 1] as const,
+};
+
 export const assetKeys = {
   all: ['assets'] as const,
   quotes: () => [...assetKeys.all, 'quote'] as const,

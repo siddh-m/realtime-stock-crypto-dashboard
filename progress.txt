@@ -235,6 +235,9 @@
   - OHLCDays type constrains to valid values: 1, 7, 14, 30, 90, 180, 365
   - Result<T> type is shared between Finnhub and CoinGecko services (defined in types/finnhub.ts) — consider moving to a shared types file if more services are added
 - API routes (BFF layer) return `{ data: T }` on success and `{ error: string }` on failure — all routes use `auth()` for auth guard
+- Transaction components go in `components/transactions/` directory
+- Offset pagination pattern: `skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE`, return `{ data, total, page, pageSize }`
+- shadcn/ui v4 date picker pattern: Popover + Calendar with `mode="single"`, PopoverTrigger uses `render={<Button variant="outline" />}`
 - Normalized types in `types/api.ts`: NormalizedQuote, SearchResult, OHLCVCandle — frontend should only use these, not raw Finnhub/CoinGecko types
 ---
 
@@ -332,4 +335,26 @@
   - useMutation with onSuccess invalidation of portfolioKeys.all refreshes all portfolio-related queries
   - AddAssetDialog two-step flow: first search/select asset, then enter quantity and price — provides better UX than a single form
   - Portfolio API uses Prisma $transaction for atomic upsert of Asset + PortfolioAsset + Transaction
+---
+
+## 2026-04-02 - US-018
+- Built transaction history page with paginated table, new transaction dialog with buy/sell support
+- Created GET/POST API route at app/api/transactions/route.ts: GET returns paginated transactions (20/page) sorted by date desc, POST creates transaction with atomic PortfolioAsset updates
+- POST handles BUY (upsert holding, recalc avgBuyPrice) and SELL (validate qty, reduce holding, delete if zero)
+- Created TransactionsContent client component at components/transactions/transactions-content.tsx with pagination controls
+- Created TransactionsTable at components/transactions/transactions-table.tsx with colored type badges (green=Buy, red=Sell)
+- Created NewTransactionDialog at components/transactions/new-transaction-dialog.tsx: two-step flow (search asset → enter type/qty/price/date)
+- Dialog includes Select for BUY/SELL toggle, Calendar+Popover date picker, and computed total display
+- Added transactionKeys to lib/query-keys.ts for cache management
+- Added shadcn components: select, popover, calendar (react-day-picker)
+- Files changed: app/api/transactions/route.ts, app/(dashboard)/transactions/page.tsx, components/transactions/transactions-content.tsx, components/transactions/transactions-table.tsx, components/transactions/new-transaction-dialog.tsx, lib/query-keys.ts, components/ui/select.tsx, components/ui/popover.tsx, components/ui/calendar.tsx, prd.json
+- **Learnings for future iterations:**
+  - Transaction components go in `components/transactions/` directory
+  - shadcn/ui v4 Select uses `@base-ui/react/select` — `value` and `onValueChange` props on Root, `SelectItem` uses `value` prop
+  - shadcn/ui v4 Calendar uses `react-day-picker` DayPicker — `mode="single"`, `selected`, `onSelect`, `disabled={{ after: new Date() }}`
+  - Popover + Calendar pattern for date picker: PopoverTrigger with `render={<Button variant="outline" />}`, Calendar inside PopoverContent
+  - SELL transactions must validate quantity against current holdings — throw error with descriptive message for 400 response
+  - SELL reduces quantity, keeps avgBuyPrice unchanged; if remaining qty is 0, delete the PortfolioAsset
+  - Offset pagination with page query param: `skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE`
+  - Creating a transaction invalidates both transactionKeys.all and portfolioKeys.all since portfolio holdings change
 ---
