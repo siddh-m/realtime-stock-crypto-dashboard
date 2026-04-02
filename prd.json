@@ -105,7 +105,7 @@
         "Session callback includes user.id in the session object and JWT callback includes id in the token"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i next-auth@beta @auth/prisma-adapter bcryptjs && npm i -D @types/bcryptjs. Create auth.ts with PrismaAdapter and CredentialsProvider. Hash passwords with bcryptjs. Add AUTH_SECRET to .env (generate with npx auth secret). Configure session strategy as jwt for credentials provider. Use middleware.ts to protect dashboard routes with auth matcher."
     },
     {

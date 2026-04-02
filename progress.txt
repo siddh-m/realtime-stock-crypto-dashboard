@@ -14,6 +14,11 @@
 - Use `BigInt` for volume fields (whole numbers that can be very large)
 - Enums: AssetType (STOCK/CRYPTO), TransactionType (BUY/SELL), AlertCondition (ABOVE/BELOW) defined in schema.prisma
 - Compound indexes (e.g., `@@index([assetId, timestamp])`) for queries that filter + sort on multiple columns
+- Next.js 16 uses `proxy.ts` instead of `middleware.ts` — export named `proxy` function, not `middleware`
+- Auth.js v5 (next-auth@beta): `NextAuth()` returns `{ handlers, auth, signIn, signOut }` — use `auth` callback wrapper for proxy
+- PrismaAdapter requires type cast: `PrismaAdapter(prisma) as ReturnType<typeof PrismaAdapter>` due to Prisma 7 generated client path
+- Session strategy MUST be `jwt` when using Credentials provider (database sessions don't work with credentials)
+- Type augment next-auth Session in `types/next-auth.d.ts` to include `user.id`
 
 ---
 
@@ -106,4 +111,24 @@
   - Compound index `@@index([assetId, timestamp])` on PriceHistory is critical for efficient chart queries (filter by asset, sort by time)
   - Alert has indexes on both userId and assetId — userId for listing user's alerts, assetId for the alert checker that scans by asset price updates
   - Watchlist cascade deletes flow: User → Watchlist → WatchlistItem, keeping orphan prevention clean
+---
+
+## 2026-04-02 - US-007
+- Installed next-auth@5.0.0-beta.30, @auth/prisma-adapter@2.11.1, bcryptjs@3.0.3, @types/bcryptjs
+- Created auth.ts at project root with PrismaAdapter, Credentials provider, JWT session strategy
+- Credentials provider validates email/password using bcryptjs.compare against user.hashedPassword
+- JWT callback injects user.id into token; session callback injects token.id into session.user.id
+- Created app/api/auth/[...nextauth]/route.ts exporting GET and POST from handlers
+- Created proxy.ts (Next.js 16 replacement for middleware.ts) to protect /dashboard routes
+- Proxy uses auth() callback wrapper to check req.auth, redirects to /login if unauthenticated
+- Created types/next-auth.d.ts to augment Session type with user.id
+- Files changed: auth.ts, app/api/auth/[...nextauth]/route.ts, proxy.ts, types/next-auth.d.ts, package.json, package-lock.json, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Next.js 16 renamed middleware.ts to proxy.ts — export `proxy` named function (not `middleware`)
+  - Auth.js v5 `auth` can wrap a callback for proxy/middleware: `auth((req) => { ... })` adds `req.auth` (session)
+  - PrismaAdapter import from `@auth/prisma-adapter` expects `@prisma/client` PrismaClient type — cast needed with Prisma 7
+  - Session strategy MUST be `jwt` for Credentials provider — database sessions only work with OAuth providers
+  - Auth.js v5 auto-infers AUTH_SECRET and AUTH_URL (aliased from NEXTAUTH_SECRET/NEXTAUTH_URL)
+  - Build output shows `ƒ Proxy (Middleware)` confirming proxy.ts is detected correctly
+  - Custom pages config `pages: { signIn: "/login" }` tells Auth.js to redirect to /login instead of default /api/auth/signin
 ---
