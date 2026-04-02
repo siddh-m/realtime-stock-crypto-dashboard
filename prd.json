@@ -165,7 +165,7 @@
         "Each function returns a typed Result object: { success: boolean, data?: T, error?: string }"
       ],
       "priority": 11,
-      "passes": false,
+      "passes": true,
       "notes": "Finnhub REST base: https://finnhub.io/api/v1. Endpoints: /quote?symbol=AAPL&token=..., /search?q=apple&token=..., /stock/profile2?symbol=AAPL&token=..., /stock/candle?symbol=AAPL&resolution=D&from=UNIX&to=UNIX&token=... Use FINNHUB_API_KEY from process.env. Use native fetch. Rate limiter: track request timestamps in array, filter to last 60s, reject if >= 60. Resolution options: 1, 5, 15, 30, 60, D, W, M."
     },
     {

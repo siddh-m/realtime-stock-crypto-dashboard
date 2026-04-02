@@ -3,6 +3,8 @@
 - shadcn/ui v4 already initialized with base-nova style, neutral base color, CSS variables
 - Use `@import "tailwindcss"` and `@theme inline {}` in globals.css (Tailwind CSS 4 pattern)
 - ESLint uses flat config (eslint.config.mjs) with eslint-config-next
+- External API services go in `lib/services/` — return `Result<T>` type `{ success, data?, error? }` for consistent error handling
+- API response types go in `types/` directory (e.g., `types/finnhub.ts`, `types/coingecko.ts`)
 - Path alias: `@/*` maps to `./*` root
 - `.env.example` lists all required env vars; `.env` is gitignored
 - MUST read `node_modules/next/dist/docs/` before writing Next.js code (AGENTS.md requirement)
@@ -195,4 +197,19 @@
   - Server-side `auth()` in layout + `redirect('/login')` provides auth protection without client-side flicker
   - Page title in header uses a static map of pathname → title; `usePathname()` is client-side so header must be 'use client'
   - Build output shows `/dashboard` as `ƒ (Dynamic)` due to the `auth()` call in the layout — expected behavior
+---
+
+## 2026-04-02 - US-011
+- Created TypeScript interfaces for all Finnhub API response types in types/finnhub.ts
+- Created Finnhub service at lib/services/finnhub.ts with four exported functions: getQuote, searchSymbol, getCompanyProfile, getCandles
+- Implemented sliding-window rate limiter (max 60 requests per minute) using timestamp array
+- All functions return typed Result<T> objects with success/data/error fields
+- Centralized fetch helper (finnhubFetch) handles URL construction, API key injection, error handling
+- Files changed: types/finnhub.ts, lib/services/finnhub.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Finnhub API uses `token` query parameter (not header) for authentication
+  - FinnhubCandles response has `s` field: "ok" for valid data, "no_data" when no candles available — must check this
+  - FinnhubSearchResult wraps matches in `.result` array with `.count` — unwrap in searchSymbol to return flat array
+  - Rate limiter uses module-level array (process-scoped) — works for server-side Next.js since API routes share the same Node process
+  - CandleResolution type union ('1'|'5'|'15'|'30'|'60'|'D'|'W'|'M') ensures only valid resolutions are passed
 ---
