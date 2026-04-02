@@ -1,0 +1,487 @@
+{
+  "project": "Real-Time Stock/Crypto Dashboard",
+  "branchName": "feature/stock-crypto-dashboard",
+  "description": "A comprehensive real-time portfolio tracker that pulls live stock data from Finnhub and crypto data from CoinGecko, displays interactive candlestick charts using TradingView Lightweight Charts, tracks P&L, manages portfolios and transactions, and sends price alerts. Built with Next.js 16, TypeScript, Tailwind CSS 4, shadcn/ui, Prisma 7 + Supabase (PostgreSQL), Auth.js v5, TanStack Query, and Zustand.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Initialize Next.js 16 project with TypeScript and Tailwind CSS 4",
+      "description": "As a developer, I want a properly scaffolded Next.js 16 project with TypeScript, Tailwind CSS 4, and ESLint so that I have a solid foundation to build upon",
+      "acceptanceCriteria": [
+        "Next.js 16 project is created with App Router using create-next-app with TypeScript enabled",
+        "Tailwind CSS 4 is installed and configured with CSS-first @theme directive in app/globals.css",
+        "ESLint is configured with Next.js recommended rules and runs without errors via npm run lint",
+        "TypeScript strict mode is enabled in tsconfig.json with @/* path alias configured",
+        "npm run dev starts the dev server successfully and the default page renders at localhost:3000"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Use npx create-next-app@latest --typescript --tailwind --eslint --app --src-dir=false. Tailwind CSS 4 uses CSS-first config: add @import 'tailwindcss'; and @theme { --color-primary: ...; } in globals.css. No tailwind.config.js needed. Verify with npm run build that there are no errors. Add a .env.example file listing all required env vars."
+    },
+    {
+      "id": "US-002",
+      "title": "Install and configure shadcn/ui component library",
+      "description": "As a developer, I want shadcn/ui initialized so that I can use pre-built, accessible UI components throughout the dashboard",
+      "acceptanceCriteria": [
+        "npx shadcn@latest init completes successfully with new-york style and neutral base color",
+        "components.json is created with correct aliases pointing to @/components and @/lib/utils",
+        "The components/ui directory is created for vendored components",
+        "lib/utils.ts is created with the cn() utility function using clsx and tailwind-merge",
+        "Foundational components (Button, Card, Input, Label) are added and render correctly"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Run npx shadcn@latest init and follow prompts. Choose style: new-york, base color: neutral, CSS variables: yes. Then add foundational components: npx shadcn@latest add button card input label. These will be used heavily throughout the app. Verify Button renders on the home page with correct Tailwind styling."
+    },
+    {
+      "id": "US-003",
+      "title": "Set up Prisma ORM with Supabase PostgreSQL connection",
+      "description": "As a developer, I want Prisma ORM connected to Supabase PostgreSQL so that I can define schemas and persist data",
+      "acceptanceCriteria": [
+        "Prisma is installed with @prisma/client and pg packages",
+        "prisma/schema.prisma defines datasource with provider postgresql and generator with prisma-client-js provider",
+        "DATABASE_URL in .env points to the Supabase PostgreSQL connection string",
+        ".env is in .gitignore and .env.example has placeholder values for all env vars",
+        "A global Prisma client singleton is created at lib/prisma.ts that avoids hot-reload issues in dev"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Install: npm i prisma @prisma/client && npm i -D @types/pg. Run npx prisma init. The DATABASE_URL is already set in .env pointing to Supabase: postgresql://postgres:[password]@db.[ref].supabase.co:5432/postgres. Create lib/prisma.ts with globalThis pattern: globalThis.__prisma ?? new PrismaClient(). Supabase is just hosted PostgreSQL so Prisma works identically."
+    },
+    {
+      "id": "US-004",
+      "title": "Define database schema for users and authentication",
+      "description": "As a developer, I want User, Account, and Session models in Prisma so that Auth.js can store authentication data",
+      "acceptanceCriteria": [
+        "User model has fields: id (cuid), name, email (unique), emailVerified, hashedPassword, image, createdAt, updatedAt",
+        "Account model has OAuth fields (provider, providerAccountId, type, etc.) with relation to User",
+        "Session model has sessionToken (unique), userId, expires with relation to User",
+        "VerificationToken model has identifier, token, expires with unique constraint on [identifier, token]",
+        "npx prisma migrate dev --name init-auth runs successfully and creates the tables in Supabase"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Follow Auth.js Prisma adapter schema from https://authjs.dev/getting-started/adapters/prisma. Add hashedPassword String? to User model for credentials auth. Run migration after schema is defined. The migration runs against Supabase PostgreSQL via DATABASE_URL. Verify tables exist with npx prisma studio. The hashedPassword field is nullable because OAuth users won't have one."
+    },
+    {
+      "id": "US-005",
+      "title": "Define database schema for portfolios, assets, and transactions",
+      "description": "As a developer, I want Portfolio, Asset, PortfolioAsset, and Transaction models so that I can track user holdings and trade history",
+      "acceptanceCriteria": [
+        "Asset model has: id, symbol (unique), name, type (enum STOCK/CRYPTO), currentPrice (Decimal), lastUpdated, logoUrl",
+        "Portfolio model has: id, name, userId (FK to User), isDefault (Boolean), createdAt, updatedAt",
+        "PortfolioAsset model has: id, portfolioId (FK), assetId (FK), quantity (Decimal), avgBuyPrice (Decimal) with unique [portfolioId, assetId]",
+        "Transaction model has: id, portfolioId (FK), assetId (FK), type (enum BUY/SELL), quantity (Decimal), price (Decimal), total (Decimal), timestamp",
+        "npx prisma migrate dev --name add-portfolio-models runs successfully"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Use Prisma enums for AssetType (STOCK, CRYPTO) and TransactionType (BUY, SELL). Add indexes on frequently queried fields: Asset.symbol, Portfolio.userId. Add cascade delete: Portfolio -> PortfolioAsset, Portfolio -> Transaction. Use Decimal type for all monetary/quantity fields to avoid floating point issues."
+    },
+    {
+      "id": "US-006",
+      "title": "Define database schema for price history, alerts, and watchlists",
+      "description": "As a developer, I want PriceHistory, Alert, Watchlist, and WatchlistItem models so that I can store historical prices, user alerts, and watchlist data",
+      "acceptanceCriteria": [
+        "PriceHistory model has: id, assetId (FK), open, high, low, close (all Decimal), volume (BigInt), timestamp with index on [assetId, timestamp]",
+        "Alert model has: id, userId (FK), assetId (FK), targetPrice (Decimal), condition (enum ABOVE/BELOW), isTriggered, isActive, createdAt, triggeredAt",
+        "Watchlist model has: id, userId (FK), name, createdAt with relation to WatchlistItems",
+        "WatchlistItem model has: id, watchlistId (FK), assetId (FK), addedAt with unique [watchlistId, assetId]",
+        "npx prisma migrate dev --name add-price-alerts-watchlist runs successfully"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "PriceHistory stores OHLCV candle data for charts. Use Decimal for price fields. Alert condition enum: ABOVE triggers when price >= target, BELOW triggers when price <= target. Add compound index on PriceHistory @@index([assetId, timestamp]) for efficient chart queries. WatchlistItem unique constraint prevents duplicate entries."
+    },
+    {
+      "id": "US-007",
+      "title": "Set up Auth.js v5 with credentials provider",
+      "description": "As a user, I want authentication configured so that I can securely log in with email and password",
+      "acceptanceCriteria": [
+        "Auth.js v5 is installed and configured in auth.ts at project root with PrismaAdapter",
+        "Credentials provider validates email/password using bcryptjs for password comparison",
+        "API route handler exists at app/api/auth/[...nextauth]/route.ts exporting GET and POST",
+        "Middleware is configured to protect /dashboard routes and redirect unauthenticated users to /login",
+        "Session callback includes user.id in the session object and JWT callback includes id in the token"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "Install: npm i next-auth@beta @auth/prisma-adapter bcryptjs && npm i -D @types/bcryptjs. Create auth.ts with PrismaAdapter and CredentialsProvider. Hash passwords with bcryptjs. Add AUTH_SECRET to .env (generate with npx auth secret). Configure session strategy as jwt for credentials provider. Use middleware.ts to protect dashboard routes with auth matcher."
+    },
+    {
+      "id": "US-008",
+      "title": "Create registration and login pages",
+      "description": "As a user, I want registration and login forms so that I can create an account and access the dashboard",
+      "acceptanceCriteria": [
+        "Login page at app/(auth)/login/page.tsx has email and password fields with client-side validation",
+        "Register page at app/(auth)/register/page.tsx has name, email, password, and confirm password fields with validation",
+        "Registration API route at app/api/auth/register/route.ts creates user with hashed password and default portfolio",
+        "Successful login redirects to /dashboard and failed login shows an inline error message",
+        "Both pages use shadcn/ui Card, Input, Label, and Button with centered layout"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Create (auth) route group with a centered layout (flex items-center justify-center min-h-screen). Use React Hook Form with Zod for validation: npm i react-hook-form zod @hookform/resolvers. Register API route should: validate input with Zod, check existing user, hash password with bcryptjs, create user + default portfolio in Prisma transaction. Use signIn('credentials') from next-auth/react after registration. Add shadcn form component: npx shadcn@latest add form."
+    },
+    {
+      "id": "US-009",
+      "title": "Install TanStack Query and Zustand with providers",
+      "description": "As a developer, I want TanStack Query and Zustand configured with app-level providers so that I can manage server and client state",
+      "acceptanceCriteria": [
+        "TanStack Query v5 is installed and QueryClientProvider wraps the app in app/providers.tsx (a client component)",
+        "Providers component also wraps children with SessionProvider from next-auth/react",
+        "Root layout at app/layout.tsx renders children inside the Providers component",
+        "Zustand is installed and a UI store at stores/ui-store.ts has sidebarCollapsed and theme state with persist middleware",
+        "TanStack Query devtools are conditionally included in development mode"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Install: npm i @tanstack/react-query @tanstack/react-query-devtools zustand. Create app/providers.tsx as 'use client'. Configure QueryClient defaults: staleTime 30000, gcTime 300000, refetchOnWindowFocus true, retry 3. Zustand store uses persist middleware with localStorage for theme preference. Import and wrap with SessionProvider from next-auth/react. Only render ReactQueryDevtools when process.env.NODE_ENV === 'development'."
+    },
+    {
+      "id": "US-010",
+      "title": "Create dashboard layout with sidebar and header",
+      "description": "As a user, I want a dashboard layout with a collapsible sidebar and top header so that I can navigate between sections of the app",
+      "acceptanceCriteria": [
+        "Dashboard layout at app/(dashboard)/layout.tsx renders sidebar and header wrapping page content",
+        "Sidebar at components/layout/sidebar.tsx has nav links: Dashboard, Portfolio, Transactions, Watchlist, Alerts",
+        "Header at components/layout/header.tsx shows current page title, user avatar dropdown, and logout button",
+        "Sidebar collapse/expand is controlled by Zustand UI store and persisted",
+        "Layout is protected: unauthenticated users are redirected to /login via server-side auth() check"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Use (dashboard) route group. Add shadcn components: npx shadcn@latest add avatar dropdown-menu separator tooltip sheet. Use Lucide icons: npm i lucide-react (LayoutDashboard, Briefcase, ArrowLeftRight, Eye, Bell, Settings). Sidebar uses cn() for conditional width: w-64 when expanded, w-16 when collapsed. Get session with auth() from auth.ts in the server layout. Redirect with redirect('/login') from next/navigation if no session."
+    },
+    {
+      "id": "US-011",
+      "title": "Create Finnhub API integration service",
+      "description": "As a developer, I want a Finnhub service layer so that I can fetch stock quotes, search symbols, get company profiles, and retrieve candle data",
+      "acceptanceCriteria": [
+        "Service at lib/services/finnhub.ts exports functions: getQuote, searchSymbol, getCompanyProfile, getCandles",
+        "All functions use FINNHUB_API_KEY from environment variables with proper error handling",
+        "Rate limiting is implemented with a token bucket allowing max 60 requests per minute",
+        "TypeScript interfaces for all Finnhub response types are defined in types/finnhub.ts",
+        "Each function returns a typed Result object: { success: boolean, data?: T, error?: string }"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Finnhub REST base: https://finnhub.io/api/v1. Endpoints: /quote?symbol=AAPL&token=..., /search?q=apple&token=..., /stock/profile2?symbol=AAPL&token=..., /stock/candle?symbol=AAPL&resolution=D&from=UNIX&to=UNIX&token=... Use FINNHUB_API_KEY from process.env. Use native fetch. Rate limiter: track request timestamps in array, filter to last 60s, reject if >= 60. Resolution options: 1, 5, 15, 30, 60, D, W, M."
+    },
+    {
+      "id": "US-012",
+      "title": "Create CoinGecko API integration service",
+      "description": "As a developer, I want a CoinGecko service layer so that I can fetch crypto prices, search coins, get market data, and retrieve OHLC history",
+      "acceptanceCriteria": [
+        "Service at lib/services/coingecko.ts exports functions: getCoinPrice, searchCoins, getCoinMarketData, getCoinOHLC",
+        "All functions use COINGECKO_API_KEY (demo key) via x-cg-demo-api-key header",
+        "Rate limiting is implemented allowing max 30 requests per minute for demo tier",
+        "TypeScript interfaces for all CoinGecko response types are defined in types/coingecko.ts",
+        "A coin ID mapping utility maps common tickers (BTC, ETH) to CoinGecko IDs (bitcoin, ethereum)"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "CoinGecko Demo base: https://api.coingecko.com/api/v3. Endpoints: /simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true, /search?query=bitcoin, /coins/bitcoin/market_chart?vs_currency=usd&days=30, /coins/bitcoin/ohlc?vs_currency=usd&days=30. Pass x-cg-demo-api-key header with COINGECKO_API_KEY from process.env. CoinGecko uses coin IDs not tickers -- create a mapping object for top 50 coins and a search fallback for unknown tickers."
+    },
+    {
+      "id": "US-013",
+      "title": "Create API routes for asset price fetching",
+      "description": "As a developer, I want Next.js API routes that proxy and normalize stock/crypto price requests so that API keys stay server-side and the frontend gets a consistent response format",
+      "acceptanceCriteria": [
+        "GET app/api/assets/quote/route.ts accepts symbol and type params, returns normalized price data",
+        "GET app/api/assets/search/route.ts accepts q and type params, returns normalized search results",
+        "GET app/api/assets/history/route.ts accepts symbol, type, resolution, from, to params, returns OHLCV array",
+        "All routes validate auth session and return 401 for unauthenticated requests",
+        "Shared response types are defined in types/api.ts with NormalizedQuote, SearchResult, and OHLCVCandle interfaces"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "These routes are a BFF layer normalizing Finnhub and CoinGecko into unified interfaces. NormalizedQuote: { symbol, name, price, change, changePercent, high, low, volume, timestamp }. SearchResult: { symbol, name, type, exchange? }. OHLCVCandle: { time, open, high, low, close, volume }. Route each request to Finnhub or CoinGecko based on the type param. Use auth() from auth.ts to protect routes."
+    },
+    {
+      "id": "US-014",
+      "title": "Create TanStack Query hooks for asset data",
+      "description": "As a developer, I want reusable query hooks so that components can fetch and cache asset data with proper loading and error states",
+      "acceptanceCriteria": [
+        "useAssetQuote(symbol, type) at hooks/use-asset-quote.ts fetches a quote with 30s stale time",
+        "useAssetSearch(query, type) at hooks/use-asset-search.ts fetches search results with debounced input (300ms)",
+        "useAssetHistory(symbol, type, resolution, range) at hooks/use-asset-history.ts fetches OHLCV data",
+        "Query key factories are defined in lib/query-keys.ts for consistent key management",
+        "All hooks return typed data with isLoading, isError, and error states"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": "Use @tanstack/react-query useQuery. Define key factory: export const assetKeys = { all: ['assets'], quote: (s: string) => ['assets', 'quote', s], search: (q: string) => ['assets', 'search', q], history: (s: string, r: string) => ['assets', 'history', s, r] }. useAssetSearch should set enabled: query.length >= 2. Use select option to transform response.data. Set per-hook staleTime and gcTime appropriate to data freshness needs."
+    },
+    {
+      "id": "US-015",
+      "title": "Build real-time price display cards",
+      "description": "As a user, I want price cards showing live prices with green/red change indicators so that I can monitor the market at a glance",
+      "acceptanceCriteria": [
+        "PriceCard at components/dashboard/price-card.tsx displays: symbol, name, price, 24h change %, high/low",
+        "Positive changes show in green (#22c55e) with up arrow, negative in red (#ef4444) with down arrow",
+        "Card shows a subtle animation when price updates via useEffect detecting price changes",
+        "PriceCardGrid at components/dashboard/price-card-grid.tsx renders responsive grid (1/2/3/4 cols)",
+        "Skeleton loading state shows while data is fetching using shadcn Skeleton component"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add skeleton badge. Use CSS grid: grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4. Format prices with Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }). Change %: toFixed(2) with +/- prefix. Pulse animation: track previous price in useRef, compare in useEffect, add animate-pulse class for 1s when changed. Use useAssetQuote hook for data."
+    },
+    {
+      "id": "US-016",
+      "title": "Build the main dashboard page",
+      "description": "As a user, I want a dashboard homepage showing my portfolio value, daily P&L, asset count, and price cards so I have a quick financial overview",
+      "acceptanceCriteria": [
+        "Dashboard at app/(dashboard)/dashboard/page.tsx shows summary cards: total value, daily P&L, asset count, top mover",
+        "PriceCardGrid section displays the user's portfolio assets with live prices",
+        "Summary cards use shadcn Card with large formatted numbers and trend indicators (up/down arrows)",
+        "Empty state is shown when user has no portfolio assets with a call-to-action to add assets",
+        "Page fetches portfolio data server-side and hydrates client components for live updates"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "Fetch portfolio with Prisma in the server component: get user's default portfolio with PortfolioAssets and Assets included. Total value = SUM(quantity * currentPrice). Daily P&L = total value - yesterday's value (approximate with change% * position size). Empty state: centered icon + text + Button linking to /portfolio. Pass initial data to client PriceCardGrid as initialData prop for TanStack Query hydration."
+    },
+    {
+      "id": "US-017",
+      "title": "Build portfolio management page",
+      "description": "As a user, I want to view my holdings in a table, add new assets, and remove assets so that I can manage my portfolio",
+      "acceptanceCriteria": [
+        "Portfolio page at app/(dashboard)/portfolio/page.tsx shows holdings table: Asset, Symbol, Qty, Avg Price, Current Price, Value, P&L, P&L%",
+        "Add Asset button opens a dialog with asset search input, quantity field, and buy price field",
+        "Each row has a Remove action with confirmation dialog that removes the holding",
+        "API routes at app/api/portfolio/route.ts (GET, POST) and app/api/portfolio/[id]/route.ts (DELETE) handle CRUD",
+        "Adding an asset upserts the Asset record, creates/updates PortfolioAsset, and records a BUY transaction"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add table dialog alert-dialog. Use shadcn Table with proper headers. Add Asset dialog: use useAssetSearch for autocomplete, show results in a list, select one, then enter qty and price. POST /api/portfolio should: upsert Asset, upsert PortfolioAsset (recalc avgBuyPrice), create Transaction. Use Prisma transaction for atomicity. Use TanStack Query useMutation with onSuccess invalidation. P&L = (currentPrice - avgBuyPrice) * quantity."
+    },
+    {
+      "id": "US-018",
+      "title": "Build transaction history page",
+      "description": "As a user, I want to record buy/sell transactions and view my history so that I can track trading activity and cost basis",
+      "acceptanceCriteria": [
+        "Transactions page at app/(dashboard)/transactions/page.tsx shows table sorted by date descending: Date, Asset, Type, Qty, Price, Total",
+        "Buy/Sell type is shown with colored badge (green for Buy, red for Sell)",
+        "New Transaction button opens form with: asset selector, type toggle, quantity, price, date picker",
+        "API route at app/api/transactions/route.ts handles GET (paginated list) and POST (create with validation)",
+        "Creating a transaction atomically updates PortfolioAsset quantity and recalculates avgBuyPrice"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add select popover calendar. Cost basis on BUY: newAvg = ((oldQty * oldAvg) + (newQty * newPrice)) / (oldQty + newQty). On SELL: reduce quantity, keep avgBuyPrice unchanged, validate sellQty <= currentQty. Use Prisma.$transaction for atomic update. Paginate with cursor-based or offset pagination (limit=20). Date picker: use shadcn Calendar + Popover pattern."
+    },
+    {
+      "id": "US-019",
+      "title": "Build candlestick chart component with Lightweight Charts",
+      "description": "As a user, I want interactive candlestick charts with volume overlay so that I can analyze price movements visually",
+      "acceptanceCriteria": [
+        "lightweight-charts is installed and CandlestickChart at components/charts/candlestick-chart.tsx renders candles with volume",
+        "Component accepts OHLCV data array prop and renders candlestick series with histogram volume overlay",
+        "Time range buttons (1D, 1W, 1M, 3M, 1Y, ALL) control the displayed data range",
+        "Chart resizes responsively using ResizeObserver on the container element",
+        "Chart supports dark/light theming via props or context"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "Install: npm i lightweight-charts. Component MUST be 'use client' since it needs DOM. Use useRef for container div, useEffect for chart lifecycle. Call createChart(), chart.addCandlestickSeries(), chart.addHistogramSeries() for volume. Cleanup: return () => chart.remove() in useEffect. Resize: new ResizeObserver(entries => chart.applyOptions({ width: entries[0].contentRect.width })). Theme: pass layout.background.color and textColor based on dark mode."
+    },
+    {
+      "id": "US-020",
+      "title": "Build asset detail page with chart and stats",
+      "description": "As a user, I want to click any asset and see a detail page with its chart, key statistics, and quick buy/sell actions",
+      "acceptanceCriteria": [
+        "Asset detail at app/(dashboard)/asset/[symbol]/page.tsx shows name, symbol, current price, and 24h change prominently",
+        "CandlestickChart renders with data from the selected time range",
+        "Stats section shows: Market Cap, 24h Volume, 24h High/Low, and 52w High/Low (stock) or ATH/ATL (crypto)",
+        "Buy and Sell quick-action buttons open pre-filled transaction forms",
+        "Add to Watchlist button toggles the asset in/out of the user's default watchlist"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "Dynamic route [symbol]. Use searchParams type=stock|crypto to determine which API to call. Fetch initial data server-side for fast paint, hydrate client chart component. Stats grid: 2x3 or 3x2 grid of stat cards using shadcn Card. For stocks use Finnhub profile + quote. For crypto use CoinGecko market data. Pre-fill transaction dialog: pass symbol and currentPrice as props. Watchlist toggle: check if asset is in watchlist, show filled/outlined star icon."
+    },
+    {
+      "id": "US-021",
+      "title": "Build historical price data caching in database",
+      "description": "As a developer, I want to fetch and cache historical price data in Supabase PostgreSQL so that charts load quickly without always hitting external APIs",
+      "acceptanceCriteria": [
+        "Service at lib/services/price-history.ts has getOrFetchHistory that checks DB first, then fetches from API if missing",
+        "API route app/api/assets/history/sync/route.ts triggers sync for an asset and stores OHLCV data in PriceHistory",
+        "Gap-filling logic only fetches date ranges not already in the database",
+        "Prisma createMany with skipDuplicates is used for efficient bulk inserts",
+        "History API route (from US-013) is updated to return DB-cached data when available"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "Cache strategy: first request for an asset fetches from API and bulk inserts into PriceHistory. Subsequent requests query DB. If last entry is stale (> 1 day old for daily resolution), fetch only the gap. For CoinGecko OHLC: response is [[timestamp, open, high, low, close], ...] -- transform to PriceHistory records. For Finnhub candles: response has t[], o[], h[], l[], c[], v[] arrays -- zip into records. Use Decimal for prices."
+    },
+    {
+      "id": "US-022",
+      "title": "Build P&L calculations and display components",
+      "description": "As a user, I want to see profit/loss calculations for each holding and my total portfolio so that I understand my investment performance",
+      "acceptanceCriteria": [
+        "P&L service at lib/services/pnl.ts calculates unrealized P&L, total return %, and daily change per holding",
+        "Portfolio page table rows show per-asset P&L with green (profit) and red (loss) color coding",
+        "Dashboard summary card shows total portfolio unrealized P&L with daily change amount",
+        "PnlSummary component at components/dashboard/pnl-summary.tsx shows: Total Invested, Current Value, Total P&L, Return %",
+        "All monetary values use consistent formatting via a shared formatCurrency utility"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": "Unrealized P&L = (currentPrice - avgBuyPrice) * quantity. Total return % = (totalPnL / totalInvested) * 100. Daily P&L approximation = sum of (changePercent/100 * positionValue) per holding. Create lib/utils/format.ts with: formatCurrency(n), formatPercent(n), formatNumber(n) using Intl.NumberFormat. Color coding: text-green-500 for positive, text-red-500 for negative, use cn() helper."
+    },
+    {
+      "id": "US-023",
+      "title": "Build asset allocation donut chart",
+      "description": "As a user, I want a donut chart showing portfolio allocation by asset so that I understand my diversification",
+      "acceptanceCriteria": [
+        "AllocationChart at components/charts/allocation-chart.tsx renders a donut chart from portfolio holdings data",
+        "Each segment shows the asset's percentage of total portfolio value with a matching legend",
+        "Segments use a visually distinct, predefined color palette (10-12 colors)",
+        "Hovering a segment highlights it and shows a tooltip with asset name, value, and percentage",
+        "A toggle switches between per-asset and per-type (Stocks vs Crypto) allocation views"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": "Two implementation options: (1) Custom SVG donut using stroke-dasharray -- lightweight, no extra dependency. (2) Install recharts for more features: npm i recharts. Recommend option 1 for simplicity: render SVG circles with calculated dasharray offsets. Color palette: define array of 12 distinct HSL colors. Legend: grid of colored dots + asset names + percentages. Toggle: use local useState or shadcn Tabs to switch between views. Calculate: percentage = (assetValue / totalValue) * 100."
+    },
+    {
+      "id": "US-024",
+      "title": "Build price alerts system",
+      "description": "As a user, I want to set price alerts on assets with above/below conditions so that I get notified when prices hit my targets",
+      "acceptanceCriteria": [
+        "Alerts page at app/(dashboard)/alerts/page.tsx lists all alerts with status badges: Active (green), Triggered (amber), Inactive (gray)",
+        "Create alert form has: asset search, target price input, condition selector (above/below), with current price shown",
+        "API routes at app/api/alerts/route.ts handle GET (list user alerts), POST (create), and PATCH (toggle active)",
+        "Alert checker at lib/services/alert-checker.ts compares current prices against active alerts and marks triggered ones",
+        "Triggered alerts fire a toast notification using shadcn sonner component"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add sonner switch badge. Alert checker runs on price updates: for each active alert, check if condition met (ABOVE: price >= target, BELOW: price <= target). When triggered: update DB (isTriggered=true, triggeredAt=now, isActive=false), fire toast via sonner. Alert list: use shadcn Table with Badge for status. Create alert form: show current price for reference, validate targetPrice > 0."
+    },
+    {
+      "id": "US-025",
+      "title": "Build WebSocket server for real-time stock price streaming",
+      "description": "As a developer, I want a WebSocket server that streams Finnhub real-time trade data to connected dashboard clients",
+      "acceptanceCriteria": [
+        "Custom server at server.ts wraps Next.js with HTTP server and WebSocketServer using ws library",
+        "Server connects to Finnhub WebSocket (wss://ws.finnhub.io) and subscribes to symbols that clients request",
+        "Client hook at hooks/use-price-stream.ts connects to local WebSocket and receives price updates",
+        "Incoming price updates update the TanStack Query cache via queryClient.setQueryData",
+        "Package.json dev script is updated to run the custom server via tsx server.ts"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": "Install: npm i ws && npm i -D @types/ws tsx. server.ts: create HTTP server, init Next.js app, create WebSocketServer({ noServer: true }), handle 'upgrade' event. Finnhub WS protocol: send JSON {type:'subscribe',symbol:'AAPL'} to subscribe. Receives: {type:'trade',data:[{s:'AAPL',p:150.25,t:1234567890,v:100}]}. Client: use native WebSocket in useEffect, send subscribe messages for portfolio symbols. On message: parse, call queryClient.setQueryData(assetKeys.quote(symbol), updater)."
+    },
+    {
+      "id": "US-026",
+      "title": "Build crypto price polling service",
+      "description": "As a developer, I want a polling mechanism for crypto prices since CoinGecko has no WebSocket so that crypto data refreshes regularly",
+      "acceptanceCriteria": [
+        "Hook at hooks/use-crypto-poll.ts polls CoinGecko for all watched crypto prices every 30 seconds",
+        "Uses TanStack Query refetchInterval option for automatic timed refresh",
+        "Batches all crypto IDs into a single CoinGecko /simple/price request with comma-separated IDs",
+        "Each price update triggers the alert checker for crypto assets",
+        "Polling pauses when browser tab is hidden via refetchIntervalInBackground: false"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": "CoinGecko /simple/price accepts multiple IDs: ?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true. Use TanStack Query with refetchInterval: 30000, refetchIntervalInBackground: false. Extract crypto IDs from user's portfolio + watchlist. On response: iterate results, update individual asset quote caches, run alertChecker. Keep within 30 calls/min limit (one batch call every 30s = 2/min)."
+    },
+    {
+      "id": "US-027",
+      "title": "Build watchlist feature",
+      "description": "As a user, I want to create and manage watchlists of assets I'm monitoring so that I can track prices without adding them to my portfolio",
+      "acceptanceCriteria": [
+        "Watchlist page at app/(dashboard)/watchlist/page.tsx shows watched assets with live prices in a table/grid",
+        "Users can create multiple named watchlists and switch between them using tabs",
+        "Add to Watchlist action is available from search results and asset detail page (star icon toggle)",
+        "API routes at app/api/watchlist/route.ts and app/api/watchlist/[id]/items/route.ts handle full CRUD",
+        "Each item shows: symbol, name, price, 24h change %, and a mini SVG sparkline of 7-day trend"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add tabs. Page uses Tabs to switch watchlists. Default watchlist created on registration (update register API). Add to Watchlist: dropdown or direct toggle showing available watchlists. Mini sparkline: simple SVG path element -- map last 7 price points to x,y coordinates, draw polyline. No charting library needed. API: validate asset exists before adding. Use TanStack Query for watchlist data with mutations for add/remove."
+    },
+    {
+      "id": "US-028",
+      "title": "Build search with command palette",
+      "description": "As a user, I want a Cmd+K command palette to quickly search for any stock or crypto by symbol or name",
+      "acceptanceCriteria": [
+        "CommandPalette at components/search/command-palette.tsx opens with Ctrl+K / Cmd+K keyboard shortcut",
+        "Searches both Finnhub (stocks) and CoinGecko (crypto) with results grouped by type with badges",
+        "Results show: symbol, name, type badge (Stock/Crypto), and current price",
+        "Selecting a result navigates to the asset detail page for that symbol",
+        "Recent searches (last 10) are stored in localStorage and shown when palette opens with empty query"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": "Add shadcn: npx shadcn@latest add command. shadcn Command is built on cmdk -- perfect for this. Use useAssetSearch hook for both types (fire two parallel queries). Debounce input 300ms. Store recent searches in Zustand with persist middleware. Show CommandGroup headings: 'Recent', 'Stocks', 'Crypto'. On select: router.push(/asset/${symbol}?type=${type}). Register global keydown listener for Ctrl+K/Cmd+K in a useEffect."
+    },
+    {
+      "id": "US-029",
+      "title": "Implement responsive mobile layout",
+      "description": "As a user, I want the dashboard to work well on mobile so that I can check my portfolio on the go",
+      "acceptanceCriteria": [
+        "Sidebar converts to a slide-out Sheet overlay on screens below md (768px) breakpoint",
+        "Hamburger menu button appears in the header on mobile to toggle the sidebar Sheet",
+        "Price cards and table rows adapt to single-column mobile layout with readable typography",
+        "Tables show a condensed card-based layout on mobile via responsive Tailwind classes",
+        "Charts fill full width on mobile and support touch gestures natively"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": "Use Tailwind responsive prefixes: hidden md:flex, md:hidden, etc. Sidebar: render both fixed sidebar (hidden on mobile) and Sheet sidebar (hidden on desktop) controlled by a useMediaQuery hook or Tailwind classes. Tables: use a component that renders Table on desktop and a stacked Card layout on mobile. lightweight-charts handles touch natively. Test with Chrome DevTools responsive mode at 375px, 768px, 1024px widths."
+    },
+    {
+      "id": "US-030",
+      "title": "Implement dark mode with theme toggle",
+      "description": "As a user, I want to switch between light, dark, and system theme modes for comfortable viewing in any condition",
+      "acceptanceCriteria": [
+        "ThemeToggle at components/theme/theme-toggle.tsx provides light/dark/system options via dropdown menu",
+        "Dark mode uses Tailwind dark: variant with class-based toggling on the html element",
+        "Theme preference persists across sessions using next-themes with localStorage",
+        "All shadcn components, custom UI, and Lightweight Charts adapt properly to dark mode",
+        "Toggle is placed in the header next to the user profile dropdown"
+      ],
+      "priority": 30,
+      "passes": false,
+      "notes": "Install: npm i next-themes. Wrap app with ThemeProvider in providers.tsx: attribute='class', defaultTheme='system', enableSystem=true. ThemeToggle: use shadcn DropdownMenu with Sun/Moon/Monitor Lucide icons. In CandlestickChart useEffect, detect theme changes and call chart.applyOptions() with appropriate colors. Tailwind CSS 4 dark mode: ensure @media (prefers-color-scheme: dark) or class strategy is configured in globals.css."
+    },
+    {
+      "id": "US-031",
+      "title": "Implement error handling and loading states",
+      "description": "As a user, I want clear loading indicators and helpful error messages throughout the app so that I always know what is happening",
+      "acceptanceCriteria": [
+        "Global error boundary at app/error.tsx catches unhandled errors and shows friendly error page with Reset button",
+        "Dashboard loading state at app/(dashboard)/loading.tsx shows skeleton layout matching the dashboard structure",
+        "All data-fetching components use skeleton loaders that match their content shape (not generic spinners)",
+        "API errors trigger toast notifications with actionable messages via sonner",
+        "A not-found.tsx page handles 404s with a helpful message and link back to dashboard"
+      ],
+      "priority": 31,
+      "passes": false,
+      "notes": "app/error.tsx: 'use client' component with error and reset props, shows error message and retry Button. app/not-found.tsx: friendly 404 with illustration and Link to /dashboard. Loading skeletons: create DashboardSkeleton mirroring layout with shadcn Skeleton components. For TanStack Query errors: configure onError globally in QueryClient to show toast. Add retry with exponential backoff: retry: 3, retryDelay: attempt => Math.min(1000 * 2 ** attempt, 30000)."
+    },
+    {
+      "id": "US-032",
+      "title": "Build performance analytics with benchmark comparison",
+      "description": "As a user, I want to see my portfolio performance over time compared to S&P 500 so that I can evaluate my investment strategy",
+      "acceptanceCriteria": [
+        "Performance section at app/(dashboard)/dashboard/performance.tsx shows a line chart of portfolio value over time",
+        "Portfolio value history is calculated by replaying transactions against historical prices from PriceHistory",
+        "S&P 500 benchmark line (via SPY symbol) is overlaid on the chart normalized to the same starting value",
+        "Key metrics displayed: Total Return %, Annualized Return %, Best Day, Worst Day",
+        "Time range selector allows viewing 1M, 3M, 6M, 1Y, and ALL periods"
+      ],
+      "priority": 32,
+      "passes": false,
+      "notes": "Use lightweight-charts addLineSeries for portfolio value line and benchmark line. Calculate portfolio value at each date: replay transactions chronologically to build holdings snapshots, multiply by price at each date. Benchmark: fetch SPY history, normalize to same starting value as portfolio (benchmarkNormalized = benchmarkPrice / benchmarkStartPrice * portfolioStartValue). Annualized return = ((endValue / startValue) ^ (365 / days)) - 1. This is the most complex story -- keep initial implementation simple."
+    }
+  ]
+}

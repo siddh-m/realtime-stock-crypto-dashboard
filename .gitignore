@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# env files
+.env
+.env.local
+.env.production
+
+# next.js
+.next/
+out/
+
+# prisma
+app/generated/
+
+# misc
+.DS_Store
+*.pem
