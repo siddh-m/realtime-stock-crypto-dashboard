@@ -50,3 +50,18 @@ export interface AssetDetail {
   /** Industry (stocks) */
   industry?: string;
 }
+
+export interface AlertData {
+  id: string;
+  assetId: string;
+  symbol: string;
+  name: string;
+  type: 'stock' | 'crypto';
+  targetPrice: number;
+  condition: 'ABOVE' | 'BELOW';
+  isTriggered: boolean;
+  isActive: boolean;
+  currentPrice: number;
+  createdAt: string;
+  triggeredAt: string | null;
+}

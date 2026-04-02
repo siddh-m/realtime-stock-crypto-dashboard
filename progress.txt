@@ -47,6 +47,9 @@
 - Shared formatting utilities in `lib/utils/format.ts` — `formatCurrency()`, `formatPercent()`, `formatNumber()` — import from there, don't duplicate
 - P&L calculation service in `lib/services/pnl.ts` — `calcHoldingPnl()` for per-asset, `calcPortfolioPnl()` for portfolio-level aggregates
 - Portfolio `Holding` type uses uppercase "STOCK"/"CRYPTO" from API; `HoldingInput` in pnl.ts accepts both cases
+- Alert components go in `components/alerts/` directory — alert-checker service in `lib/services/alert-checker.ts`
+- Sonner Toaster added to root layout (app/layout.tsx) — use `toast()` from `sonner` for notifications
+- shadcn/ui v4 Switch uses `checked`/`onCheckedChange` props (from @base-ui/react/switch)
 
 ---
 
@@ -463,4 +466,24 @@
   - SVG donut pattern: circles with stroke-dasharray `{arc} {gap}` and stroke-dashoffset `-{cumulativeOffset}`, rotated -90deg to start at top
   - formatPercent from lib/utils/format.ts adds a "+" prefix — strip it with `.replace("+", "")` when sign isn't desired
   - AllocationChart accepts same Holding shape as other dashboard components — easy to reuse on portfolio page
+---
+
+## 2026-04-02 - US-024
+- Built price alerts system with alerts page, create alert dialog, API routes, alert checker service, and sonner toast notifications
+- Installed shadcn components: sonner (toast notifications), switch (toggle active/inactive)
+- Created `lib/services/alert-checker.ts` with `checkAlertsForAsset()` and `checkAllAlerts()` — checks active alerts against current prices, marks triggered ones in DB
+- Created API routes at `app/api/alerts/route.ts`: GET (list user alerts with asset info), POST (create alert with asset upsert), PATCH (toggle isActive)
+- Created `components/alerts/alerts-content.tsx` — table listing all alerts with status badges (Active=green, Triggered=amber, Inactive=gray), Switch toggle
+- Created `components/alerts/create-alert-dialog.tsx` — two-step flow: search asset → set condition (ABOVE/BELOW) + target price with current price shown
+- Created `hooks/use-alerts.ts` — TanStack Query hook for fetching alerts list
+- Added `alertKeys` to `lib/query-keys.ts`, `AlertData` type to `types/api.ts`, validation schema to `lib/validations/alerts.ts`
+- Added Sonner Toaster to `app/layout.tsx` for global toast notifications
+- Files changed: components/ui/sonner.tsx, components/ui/switch.tsx, lib/services/alert-checker.ts, app/api/alerts/route.ts, components/alerts/alerts-content.tsx, components/alerts/create-alert-dialog.tsx, hooks/use-alerts.ts, lib/query-keys.ts, types/api.ts, lib/validations/alerts.ts, app/(dashboard)/alerts/page.tsx, app/layout.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Sonner Toaster component uses `useTheme` from `next-themes` — works without ThemeProvider by defaulting to "system"
+  - shadcn/ui v4 Switch from @base-ui/react uses `checked`/`onCheckedChange` props, supports `size="sm"` variant
+  - Alert checker service is designed to be called from price update hooks (WebSocket/polling) — `checkAlertsForAsset()` for per-asset, `checkAllAlerts()` for batch
+  - Badge color coding: use `className="bg-{color}-500/15 text-{color}-600"` pattern for colored badges (no hover override needed with `hover:bg-{color}-500/15`)
+  - API PATCH route verifies alert ownership via `findFirst({ where: { id, userId } })` before allowing update
+  - Sonner toast `toast.success("title", { description: "detail" })` pattern for rich notifications
 ---

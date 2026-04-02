@@ -360,7 +360,7 @@
         "Triggered alerts fire a toast notification using shadcn sonner component"
       ],
       "priority": 24,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add sonner switch badge. Alert checker runs on price updates: for each active alert, check if condition met (ABOVE: price >= target, BELOW: price <= target). When triggered: update DB (isTriggered=true, triggeredAt=now, isActive=false), fire toast via sonner. Alert list: use shadcn Table with Badge for status. Create alert form: show current price for reference, validate targetPrice > 0."
     },
     {
