@@ -231,4 +231,25 @@
   - CoinGecko /coins/{id} endpoint has many optional fields — use query params (localization=false, tickers=false, etc.) to minimize response size
   - OHLCDays type constrains to valid values: 1, 7, 14, 30, 90, 180, 365
   - Result<T> type is shared between Finnhub and CoinGecko services (defined in types/finnhub.ts) — consider moving to a shared types file if more services are added
+- API routes (BFF layer) return `{ data: T }` on success and `{ error: string }` on failure — all routes use `auth()` for auth guard
+- Normalized types in `types/api.ts`: NormalizedQuote, SearchResult, OHLCVCandle — frontend should only use these, not raw Finnhub/CoinGecko types
+---
+
+## 2026-04-02 - US-013
+- Created shared response types in types/api.ts: NormalizedQuote, SearchResult, OHLCVCandle interfaces
+- Created GET app/api/assets/quote/route.ts: accepts symbol + type params, routes to Finnhub (stock) or CoinGecko (crypto), returns NormalizedQuote
+- Created GET app/api/assets/search/route.ts: accepts q + type params, searches both Finnhub and CoinGecko (or one if type specified), returns SearchResult[]
+- Created GET app/api/assets/history/route.ts: accepts symbol, type, resolution, from, to params, returns OHLCVCandle[]
+- All three routes validate auth session via auth() and return 401 for unauthenticated requests
+- Stock quote fetches both quote and company profile in parallel (Promise.all) for name resolution
+- Crypto history converts CoinGecko millisecond timestamps to seconds to match Finnhub convention
+- Files changed: types/api.ts, app/api/assets/quote/route.ts, app/api/assets/search/route.ts, app/api/assets/history/route.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - BFF routes use `auth()` from `@/auth` — returns session or null, check `session?.user` for auth guard
+  - CoinGecko timestamps are in milliseconds, Finnhub in seconds — normalize to seconds in the BFF layer
+  - CoinGecko OHLC has no volume data — OHLCVCandle.volume is optional for crypto candles
+  - CoinGecko /simple/price doesn't return high/low — those fields are 0 for crypto quotes (use /coins/{id} for full data)
+  - resolutionToDays helper maps UNIX timestamp range to closest CoinGecko OHLCDays value
+  - Search route can search both APIs simultaneously when type is omitted — useful for the command palette (US-028)
+  - All API routes return `{ data: T }` on success and `{ error: string }` on failure for consistent frontend handling
 ---

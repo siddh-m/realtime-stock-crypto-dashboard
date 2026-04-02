@@ -195,7 +195,7 @@
         "Shared response types are defined in types/api.ts with NormalizedQuote, SearchResult, and OHLCVCandle interfaces"
       ],
       "priority": 13,
-      "passes": false,
+      "passes": true,
       "notes": "These routes are a BFF layer normalizing Finnhub and CoinGecko into unified interfaces. NormalizedQuote: { symbol, name, price, change, changePercent, high, low, volume, timestamp }. SearchResult: { symbol, name, type, exchange? }. OHLCVCandle: { time, open, high, low, close, volume }. Route each request to Finnhub or CoinGecko based on the type param. Use auth() from auth.ts to protect routes."
     },
     {
