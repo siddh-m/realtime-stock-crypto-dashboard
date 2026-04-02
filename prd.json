@@ -90,7 +90,7 @@
         "npx prisma migrate dev --name add-price-alerts-watchlist runs successfully"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "PriceHistory stores OHLCV candle data for charts. Use Decimal for price fields. Alert condition enum: ABOVE triggers when price >= target, BELOW triggers when price <= target. Add compound index on PriceHistory @@index([assetId, timestamp]) for efficient chart queries. WatchlistItem unique constraint prevents duplicate entries."
     },
     {

@@ -25,6 +25,8 @@ model User {
   accounts   Account[]
   sessions   Session[]
   portfolios Portfolio[]
+  alerts     Alert[]
+  watchlists Watchlist[]
 }
 
 model Account {
@@ -86,6 +88,9 @@ model Asset {
 
   portfolioAssets PortfolioAsset[]
   transactions    Transaction[]
+  priceHistory    PriceHistory[]
+  alerts          Alert[]
+  watchlistItems  WatchlistItem[]
 
   @@index([symbol])
 }
@@ -130,4 +135,68 @@ model Transaction {
 
   portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
   asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+// --- Price History, Alerts & Watchlist Models ---
+
+enum AlertCondition {
+  ABOVE
+  BELOW
+}
+
+model PriceHistory {
+  id        String   @id @default(cuid())
+  assetId   String
+  open      Decimal  @db.Decimal(18, 8)
+  high      Decimal  @db.Decimal(18, 8)
+  low       Decimal  @db.Decimal(18, 8)
+  close     Decimal  @db.Decimal(18, 8)
+  volume    BigInt
+  timestamp DateTime
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, timestamp])
+}
+
+model Alert {
+  id          String         @id @default(cuid())
+  userId      String
+  assetId     String
+  targetPrice Decimal        @db.Decimal(18, 8)
+  condition   AlertCondition
+  isTriggered Boolean        @default(false)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  triggeredAt DateTime?
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([assetId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items WatchlistItem[]
+
+  @@index([userId])
+}
+
+model WatchlistItem {
+  id          String   @id @default(cuid())
+  watchlistId String
+  assetId     String
+  addedAt     DateTime @default(now())
+
+  watchlist Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([watchlistId, assetId])
 }

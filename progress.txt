@@ -11,7 +11,9 @@
 - Run `npx prisma generate` after clone or schema changes (output is gitignored at `lib/generated/`)
 - DATABASE_URL special characters (`#`, `*`, `+`) must be URL-encoded in `.env` for Prisma to parse correctly
 - Use `@db.Decimal(18, 8)` for all monetary/quantity fields — handles crypto micro-fractions and stock prices
-- Enums: AssetType (STOCK/CRYPTO), TransactionType (BUY/SELL) defined in schema.prisma
+- Use `BigInt` for volume fields (whole numbers that can be very large)
+- Enums: AssetType (STOCK/CRYPTO), TransactionType (BUY/SELL), AlertCondition (ABOVE/BELOW) defined in schema.prisma
+- Compound indexes (e.g., `@@index([assetId, timestamp])`) for queries that filter + sort on multiple columns
 
 ---
 
@@ -87,4 +89,21 @@
   - Cascade delete on Portfolio → PortfolioAsset and Portfolio → Transaction ensures cleanup when portfolios are deleted
   - Asset.symbol has both `@unique` and `@@index([symbol])` — unique already creates an index but explicit index documents intent
   - PortfolioAsset uses `@@unique([portfolioId, assetId])` compound constraint to prevent duplicate holdings
+---
+
+## 2026-04-02 - US-006
+- Added AlertCondition enum (ABOVE/BELOW) to Prisma schema
+- Added PriceHistory model with OHLCV fields (Decimal 18,8 for prices, BigInt for volume), compound index on [assetId, timestamp]
+- Added Alert model with userId/assetId FKs, targetPrice (Decimal), condition enum, isTriggered/isActive booleans, cascade delete on User and Asset
+- Added Watchlist model with userId FK, name, cascade delete on User
+- Added WatchlistItem model with watchlistId/assetId FKs, unique compound constraint [watchlistId, assetId], cascade delete on Watchlist and Asset
+- Added reverse relations on User (alerts, watchlists) and Asset (priceHistory, alerts, watchlistItems)
+- Migration `20260402181213_add_price_alerts_watchlist` applied successfully
+- Files changed: prisma/schema.prisma, prisma/migrations/20260402181213_add_price_alerts_watchlist/migration.sql, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - AlertCondition enum is separate from TransactionType — keep enums domain-specific rather than reusing across models
+  - PriceHistory uses BigInt for volume (not Decimal) since volume is always a whole number and can be very large
+  - Compound index `@@index([assetId, timestamp])` on PriceHistory is critical for efficient chart queries (filter by asset, sort by time)
+  - Alert has indexes on both userId and assetId — userId for listing user's alerts, assetId for the alert checker that scans by asset price updates
+  - Watchlist cascade deletes flow: User → Watchlist → WatchlistItem, keeping orphan prevention clean
 ---
