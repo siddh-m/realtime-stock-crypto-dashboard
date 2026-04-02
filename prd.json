@@ -375,7 +375,7 @@
         "Package.json dev script is updated to run the custom server via tsx server.ts"
       ],
       "priority": 25,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i ws && npm i -D @types/ws tsx. server.ts: create HTTP server, init Next.js app, create WebSocketServer({ noServer: true }), handle 'upgrade' event. Finnhub WS protocol: send JSON {type:'subscribe',symbol:'AAPL'} to subscribe. Receives: {type:'trade',data:[{s:'AAPL',p:150.25,t:1234567890,v:100}]}. Client: use native WebSocket in useEffect, send subscribe messages for portfolio symbols. On message: parse, call queryClient.setQueryData(assetKeys.quote(symbol), updater)."
     },
     {

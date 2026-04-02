@@ -50,6 +50,9 @@
 - Alert components go in `components/alerts/` directory — alert-checker service in `lib/services/alert-checker.ts`
 - Sonner Toaster added to root layout (app/layout.tsx) — use `toast()` from `sonner` for notifications
 - shadcn/ui v4 Switch uses `checked`/`onCheckedChange` props (from @base-ui/react/switch)
+- Custom server in `server.ts` — wraps Next.js with HTTP server + WebSocketServer; run via `tsx server.ts`
+- WebSocket upgrade handler filters by `/ws` pathname to avoid interfering with Next.js HMR
+- `usePriceStream(symbols)` hook connects to local WS and updates TanStack Query cache in real-time
 
 ---
 
@@ -486,4 +489,25 @@
   - Badge color coding: use `className="bg-{color}-500/15 text-{color}-600"` pattern for colored badges (no hover override needed with `hover:bg-{color}-500/15`)
   - API PATCH route verifies alert ownership via `findFirst({ where: { id, userId } })` before allowing update
   - Sonner toast `toast.success("title", { description: "detail" })` pattern for rich notifications
+---
+
+## 2026-04-02 - US-025
+- Implemented WebSocket server for real-time stock price streaming via Finnhub
+- Created `server.ts` — custom HTTP + WebSocket server wrapping Next.js using `ws` library
+  - Connects to Finnhub WebSocket upstream (`wss://ws.finnhub.io`) and subscribes to symbols clients request
+  - Aggregates latest trade per symbol from batched messages before broadcasting
+  - Manages per-symbol client interest sets; auto-unsubscribes when no clients remain
+  - Auto-reconnects to Finnhub with 5s delay on disconnect
+- Created `hooks/use-price-stream.ts` — client hook that connects to `/ws` and updates TanStack Query cache
+  - Uses `queryClient.setQueryData` to live-update the `assetKeys.quote()` cache entries
+  - Recalculates change/changePercent from the derived open price
+- Updated `package.json`: `dev` → `tsx server.ts`, added `dev:next` for standalone Next.js dev, `start` → `NODE_ENV=production tsx server.ts`
+- Files changed: server.ts, hooks/use-price-stream.ts, package.json, package-lock.json, prd.json
+- **Learnings for future iterations:**
+  - Next.js 16 custom server uses `next({ dev })` + `app.getRequestHandler()` pattern per docs at `node_modules/next/dist/docs/01-app/02-guides/custom-server.md`
+  - WebSocket upgrade must filter by pathname (e.g., `/ws`) to avoid interfering with Next.js HMR WebSocket
+  - `ws` library's `WebSocket` class is used on the server side; client uses native browser `WebSocket`
+  - Finnhub WS sends batched trades — aggregate to latest per symbol before broadcasting to avoid flooding clients
+  - The `subscribedRef` pattern causes React `react-hooks/exhaustive-deps` warnings in cleanup; simpler to just close the WS without tracking subscriptions
+  - `tsx` runs TypeScript directly for both dev and production server entry points
 ---
