@@ -315,7 +315,7 @@
         "History API route (from US-013) is updated to return DB-cached data when available"
       ],
       "priority": 21,
-      "passes": false,
+      "passes": true,
       "notes": "Cache strategy: first request for an asset fetches from API and bulk inserts into PriceHistory. Subsequent requests query DB. If last entry is stale (> 1 day old for daily resolution), fetch only the gap. For CoinGecko OHLC: response is [[timestamp, open, high, low, close], ...] -- transform to PriceHistory records. For Finnhub candles: response has t[], o[], h[], l[], c[], v[] arrays -- zip into records. Use Decimal for prices."
     },
     {

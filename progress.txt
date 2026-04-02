@@ -40,6 +40,9 @@
 - React strict lint forbids `setState` inside `useEffect` — use conditional rendering to mount/unmount child components with fresh initial state instead
 - Watchlist API: GET `/api/watchlist?symbol=X` checks status, POST `/api/watchlist` toggles (auto-creates default watchlist if none exists)
 - `next/image` with `unoptimized` prop for external logos (Finnhub/CoinGecko) since domains are dynamic
+- Price history caching: `getOrFetchHistory()` in `lib/services/price-history.ts` checks DB → fills gaps from API → returns from DB
+- PriceHistory has `@@unique([assetId, timestamp])` for `createMany({ skipDuplicates: true })` bulk inserts
+- Prisma 7 accepts plain numbers for Decimal fields in `createMany` — no need to construct `Decimal` objects
 
 ---
 
@@ -407,4 +410,21 @@
   - Use `next/image` with `unoptimized` for external logo URLs from Finnhub/CoinGecko since domains vary
   - Watchlist auto-creation: POST creates a default "My Watchlist" if user has none — prevents errors on first use
   - Prisma compound unique `watchlistId_assetId` is the key name for `findUnique` on `WatchlistItem`
+---
+
+## 2026-04-02 - US-021
+- Created `lib/services/price-history.ts` with `getOrFetchHistory` and `syncPriceHistory` functions
+- `getOrFetchHistory`: checks DB for cached data, fetches gap from API if stale (>1 day), stores with `createMany({ skipDuplicates: true })`
+- `syncPriceHistory`: upserts asset record, gap-fills from latest cached timestamp, bulk inserts new candles
+- Created `app/api/assets/history/sync/route.ts` (POST) for triggering history sync with auth protection
+- Updated `app/api/assets/history/route.ts` to use `getOrFetchHistory` — checks DB first, falls back to API
+- Added `@@unique([assetId, timestamp])` to PriceHistory model for `skipDuplicates` support
+- Applied schema change via `prisma db push` and regenerated Prisma client
+- Files changed: lib/services/price-history.ts, app/api/assets/history/sync/route.ts, app/api/assets/history/route.ts, prisma/schema.prisma, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Prisma 7 `createMany` accepts plain numbers for Decimal fields — no explicit `Decimal` construction needed
+  - `@@unique` constraint required on PriceHistory `[assetId, timestamp]` for `skipDuplicates` to work correctly
+  - Prisma 7 generated client in this project does NOT have `runtime/library` path — don't import from there
+  - `prisma migrate dev` fails in non-interactive environments — use `prisma db push --accept-data-loss` for schema sync
+  - Gap-filling strategy: find latest cached timestamp, fetch only from `latestTs + 1 day` to requested `toTs`
 ---

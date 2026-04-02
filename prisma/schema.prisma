@@ -156,6 +156,7 @@ model PriceHistory {
 
   asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
 
+  @@unique([assetId, timestamp])
   @@index([assetId, timestamp])
 }
 
