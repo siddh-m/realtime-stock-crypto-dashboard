@@ -285,7 +285,7 @@
         "Chart supports dark/light theming via props or context"
       ],
       "priority": 19,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i lightweight-charts. Component MUST be 'use client' since it needs DOM. Use useRef for container div, useEffect for chart lifecycle. Call createChart(), chart.addCandlestickSeries(), chart.addHistogramSeries() for volume. Cleanup: return () => chart.remove() in useEffect. Resize: new ResizeObserver(entries => chart.applyOptions({ width: entries[0].contentRect.width })). Theme: pass layout.background.color and textColor based on dark mode."
     },
     {

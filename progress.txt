@@ -238,6 +238,8 @@
 - Transaction components go in `components/transactions/` directory
 - Offset pagination pattern: `skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE`, return `{ data, total, page, pageSize }`
 - shadcn/ui v4 date picker pattern: Popover + Calendar with `mode="single"`, PopoverTrigger uses `render={<Button variant="outline" />}`
+- Chart components go in `components/charts/` directory — lightweight-charts v5 uses `chart.addSeries(CandlestickSeries, opts)` pattern
+- lightweight-charts requires `UTCTimestamp` cast for time values (seconds, not ms) and data sorted ascending with no duplicates
 - Normalized types in `types/api.ts`: NormalizedQuote, SearchResult, OHLCVCandle — frontend should only use these, not raw Finnhub/CoinGecko types
 ---
 
@@ -357,4 +359,26 @@
   - SELL reduces quantity, keeps avgBuyPrice unchanged; if remaining qty is 0, delete the PortfolioAsset
   - Offset pagination with page query param: `skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE`
   - Creating a transaction invalidates both transactionKeys.all and portfolioKeys.all since portfolio holdings change
+---
+
+## 2026-04-02 - US-019
+- Installed lightweight-charts v5 and created CandlestickChart component at components/charts/candlestick-chart.tsx
+- Component accepts OHLCVCandle[] data, renders candlestick series with histogram volume overlay on separate price scale
+- Time range buttons (1D, 1W, 1M, 3M, 1Y, ALL) control displayed data range via callback prop
+- Chart resizes responsively using ResizeObserver on the container element
+- Dark/light theming via `dark` boolean prop — controls chart background, grid, text, crosshair colors
+- Data is sorted ascending and deduplicated before setting on series
+- Volume bars colored green (close >= open) or red (close < open) with 30% opacity
+- Chart recreated on dark/height prop changes; data updated reactively via separate useEffect
+- Files changed: components/charts/candlestick-chart.tsx, package.json, package-lock.json, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Chart components go in `components/charts/` directory
+  - lightweight-charts v5 uses `chart.addSeries(CandlestickSeries, options)` pattern (not `addCandlestickSeries()`)
+  - Exports: `CandlestickSeries`, `HistogramSeries`, `LineSeries` etc. from `lightweight-charts`
+  - Volume overlay uses separate priceScaleId ('volume') with `scaleMargins: { top: 0.8, bottom: 0 }` to occupy bottom 20%
+  - OHLCVCandle.time must be cast to `UTCTimestamp` for lightweight-charts (seconds, not milliseconds)
+  - React strict lint: cannot call `setState` inside useEffect body (react-hooks/set-state-in-effect) — use refs or split effects instead
+  - React strict lint: cannot write to `ref.current` during render (react-hooks/refs) — only write in effects or callbacks
+  - Data deduplication is needed because API responses may have duplicate timestamps
+  - Chart `fitContent()` after `setData()` ensures all candles are visible
 ---
