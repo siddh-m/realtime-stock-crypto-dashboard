@@ -19,6 +19,9 @@
 - PrismaAdapter requires type cast: `PrismaAdapter(prisma) as ReturnType<typeof PrismaAdapter>` due to Prisma 7 generated client path
 - Session strategy MUST be `jwt` when using Credentials provider (database sessions don't work with credentials)
 - Type augment next-auth Session in `types/next-auth.d.ts` to include `user.id`
+- Zod 4 is installed (not v3) — use `.issues` instead of `.errors` on ZodError (e.g., `parsed.error.issues[0].message`)
+- shadcn/ui v4 base-nova style does NOT include a `form` component — use react-hook-form + zod directly with Label/Input
+- Shared validation schemas go in `lib/validations/` — export both the schema and inferred types
 
 ---
 
@@ -131,4 +134,21 @@
   - Auth.js v5 auto-infers AUTH_SECRET and AUTH_URL (aliased from NEXTAUTH_SECRET/NEXTAUTH_URL)
   - Build output shows `ƒ Proxy (Middleware)` confirming proxy.ts is detected correctly
   - Custom pages config `pages: { signIn: "/login" }` tells Auth.js to redirect to /login instead of default /api/auth/signin
+---
+
+## 2026-04-02 - US-008
+- Created (auth) route group with centered layout at app/(auth)/layout.tsx
+- Created login page at app/(auth)/login/page.tsx with email/password fields, React Hook Form + Zod validation, signIn('credentials')
+- Created register page at app/(auth)/register/page.tsx with name/email/password/confirmPassword fields, validation, auto-login after registration
+- Created registration API route at app/api/auth/register/route.ts: validates with Zod, checks duplicate email, hashes password with bcryptjs, creates user + default portfolio in Prisma transaction
+- Created shared validation schemas at lib/validations/auth.ts (loginSchema, registerSchema with types)
+- Installed react-hook-form, zod, @hookform/resolvers
+- Files changed: app/(auth)/layout.tsx, app/(auth)/login/page.tsx, app/(auth)/register/page.tsx, app/api/auth/register/route.ts, lib/validations/auth.ts, package.json, package-lock.json, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Zod 4 is installed (via eslint-plugin-react-hooks dep) — `.errors` does not exist on ZodError, use `.issues` instead
+  - shadcn/ui v4 base-nova style has no `form` component — use react-hook-form directly with Input/Label
+  - `signIn('credentials', { redirect: false })` returns `{ error, ok, status, url }` — check `result?.error` for failures
+  - Registration flow: POST to /api/auth/register, then signIn('credentials') on success for auto-login
+  - react-hook-form `register()` + `aria-invalid={!!errors.field}` integrates well with shadcn Input (uses `aria-invalid:` styling)
+  - Auth route group `(auth)` does not affect URL paths — /login and /register render at root level
 ---

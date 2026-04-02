@@ -120,7 +120,7 @@
         "Both pages use shadcn/ui Card, Input, Label, and Button with centered layout"
       ],
       "priority": 8,
-      "passes": false,
+      "passes": true,
       "notes": "Create (auth) route group with a centered layout (flex items-center justify-center min-h-screen). Use React Hook Form with Zod for validation: npm i react-hook-form zod @hookform/resolvers. Register API route should: validate input with Zod, check existing user, hash password with bcryptjs, create user + default portfolio in Prisma transaction. Use signIn('credentials') from next-auth/react after registration. Add shadcn form component: npx shadcn@latest add form."
     },
     {
