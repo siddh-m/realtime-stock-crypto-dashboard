@@ -33,6 +33,9 @@
 - shadcn/ui v4 DropdownMenu/Sheet/Tooltip use `render` prop on Trigger to compose with other components (e.g., `<SheetTrigger render={<Button />}>`)
 - Layout components go in `components/layout/` — sidebar.tsx, header.tsx
 - Dashboard route group `(dashboard)` with server-side `auth()` check in layout.tsx for auth protection
+- Query key factory in `lib/query-keys.ts` — use `assetKeys.quote(symbol, type)` etc. for consistent cache keys
+- Custom hooks go in `hooks/` directory — all data-fetching hooks use TanStack Query with typed returns
+- API fetch pattern in hooks: parse `{ data: T }` from response, throw on non-ok status for TanStack Query error handling
 
 ---
 
@@ -252,4 +255,20 @@
   - resolutionToDays helper maps UNIX timestamp range to closest CoinGecko OHLCDays value
   - Search route can search both APIs simultaneously when type is omitted — useful for the command palette (US-028)
   - All API routes return `{ data: T }` on success and `{ error: string }` on failure for consistent frontend handling
+---
+
+## 2026-04-02 - US-014
+- Created query key factory at lib/query-keys.ts with hierarchical key structure (all → quotes/searches/histories → specific)
+- Created useAssetQuote hook at hooks/use-asset-quote.ts: fetches NormalizedQuote with 30s stale time, enabled only when symbol+type provided
+- Created useAssetSearch hook at hooks/use-asset-search.ts: 300ms debounced input, enabled when query >= 2 chars, 60s stale time
+- Created useAssetHistory hook at hooks/use-asset-history.ts: accepts TimeRange ('1D'|'1W'|'1M'|'3M'|'1Y'|'ALL'), auto-converts to resolution + from/to timestamps
+- All hooks return TanStack Query result objects with typed data, isLoading, isError, error states
+- Files changed: lib/query-keys.ts, hooks/use-asset-quote.ts, hooks/use-asset-search.ts, hooks/use-asset-history.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Query key factory uses `as const` for type-safe, hierarchical keys — enables granular cache invalidation (e.g., invalidate all quotes vs one specific quote)
+  - Hooks directory at `hooks/` is new — created for this story, will hold all custom React hooks
+  - useDebouncedValue is a local helper in use-asset-search.ts — if more hooks need debouncing, consider extracting to hooks/use-debounced-value.ts
+  - useAssetHistory's rangeToResolution maps TimeRange to Finnhub resolution strings (5/15/60/D) — crypto ignores resolution (CoinGecko uses days parameter instead)
+  - All fetch functions parse `{ data: T }` from the response body and throw on non-ok status, which TanStack Query catches as query errors
+  - Hooks use `enabled` option to prevent fetching when required params are undefined — critical for conditional rendering
 ---

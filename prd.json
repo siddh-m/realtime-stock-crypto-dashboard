@@ -210,7 +210,7 @@
         "All hooks return typed data with isLoading, isError, and error states"
       ],
       "priority": 14,
-      "passes": false,
+      "passes": true,
       "notes": "Use @tanstack/react-query useQuery. Define key factory: export const assetKeys = { all: ['assets'], quote: (s: string) => ['assets', 'quote', s], search: (q: string) => ['assets', 'search', q], history: (s: string, r: string) => ['assets', 'history', s, r] }. useAssetSearch should set enabled: query.length >= 2. Use select option to transform response.data. Set per-hook staleTime and gcTime appropriate to data freshness needs."
     },
     {
