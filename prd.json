@@ -240,7 +240,7 @@
         "Page fetches portfolio data server-side and hydrates client components for live updates"
       ],
       "priority": 16,
-      "passes": false,
+      "passes": true,
       "notes": "Fetch portfolio with Prisma in the server component: get user's default portfolio with PortfolioAssets and Assets included. Total value = SUM(quantity * currentPrice). Daily P&L = total value - yesterday's value (approximate with change% * position size). Empty state: centered icon + text + Button linking to /portfolio. Pass initial data to client PriceCardGrid as initialData prop for TanStack Query hydration."
     },
     {

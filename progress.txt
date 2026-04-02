@@ -291,3 +291,23 @@
   - Skeleton components should be separate files for reusability — PriceCardSkeleton can be imported independently
   - Custom keyframe animations go in globals.css (not @theme inline) since Tailwind CSS 4 @theme is for design tokens only
 ---
+
+## 2026-04-02 - US-016
+- Built main dashboard page with server-side portfolio data fetching and client-side live updates
+- Created server component at app/(dashboard)/dashboard/page.tsx fetching user's default portfolio via Prisma (includes PortfolioAssets with Asset relations)
+- Created DashboardContent client component at components/dashboard/dashboard-content.tsx orchestrating summary cards, price grid, and empty state
+- Created SummaryCards client component at components/dashboard/summary-cards.tsx with 4 stat cards: Total Value, Daily P&L, Asset Count, Top Mover
+- SummaryCards uses TanStack Query `useQueries` to fetch live quotes for all portfolio assets in parallel
+- Daily P&L approximated as SUM(quantity * livePrice * changePercent / 100)
+- Top Mover computed as asset with highest absolute daily changePercent
+- Empty state shows centered Briefcase icon + message + "Add Assets" button linking to /portfolio
+- Summary cards show Skeleton loading states while quotes are fetching
+- Files changed: app/(dashboard)/dashboard/page.tsx, components/dashboard/dashboard-content.tsx, components/dashboard/summary-cards.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - `useQueries` from TanStack Query enables parallel fetching of multiple assets — queries share cache with individual `useAssetQuote` hooks via same query keys
+  - Prisma Decimal fields must be converted to `Number()` before passing to client components (Decimal is not serializable)
+  - Server component fetches portfolio data, client component handles live updates — clean separation of concerns
+  - Empty state goes in the client component (DashboardContent) since it needs to handle the zero-holdings case before rendering any client hooks
+  - shadcn/ui v4 Button uses `render` prop to compose with Link: `<Button render={<Link href="/portfolio" />}>`
+  - Holdings type exported from dashboard-content.tsx for reuse in summary-cards.tsx
+---
