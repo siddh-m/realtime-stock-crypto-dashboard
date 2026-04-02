@@ -4,21 +4,8 @@ import { useEffect, useRef } from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { NormalizedQuote } from "@/types/api";
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value < 1 ? 6 : 2,
-  }).format(value);
-}
-
-function formatPercent(value: number): string {
-  const sign = value >= 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
-}
 
 interface PriceCardProps {
   quote: NormalizedQuote;

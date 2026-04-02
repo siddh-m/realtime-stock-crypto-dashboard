@@ -14,30 +14,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Star, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatCurrency, formatPercent } from '@/lib/utils/format';
 
 interface AssetDetailContentProps {
   symbol: string;
   type: 'stock' | 'crypto';
-}
-
-function formatCurrency(n: number): string {
-  if (n === 0) return '$0.00';
-  if (Math.abs(n) < 1) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 6,
-    }).format(n);
-  }
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(n);
-}
-
-function formatPercent(n: number): string {
-  return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
 }
 
 export function AssetDetailContent({ symbol, type }: AssetDetailContentProps) {

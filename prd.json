@@ -330,7 +330,7 @@
         "All monetary values use consistent formatting via a shared formatCurrency utility"
       ],
       "priority": 22,
-      "passes": false,
+      "passes": true,
       "notes": "Unrealized P&L = (currentPrice - avgBuyPrice) * quantity. Total return % = (totalPnL / totalInvested) * 100. Daily P&L approximation = sum of (changePercent/100 * positionValue) per holding. Create lib/utils/format.ts with: formatCurrency(n), formatPercent(n), formatNumber(n) using Intl.NumberFormat. Color coding: text-green-500 for positive, text-red-500 for negative, use cn() helper."
     },
     {

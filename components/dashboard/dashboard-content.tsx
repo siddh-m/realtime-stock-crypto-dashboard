@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Briefcase, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SummaryCards } from "@/components/dashboard/summary-cards";
+import { PnlSummary } from "@/components/dashboard/pnl-summary";
 import { PriceCardGrid } from "@/components/dashboard/price-card-grid";
 
 export interface Holding {
@@ -52,6 +53,11 @@ export function DashboardContent({ holdings }: DashboardContentProps) {
       </div>
 
       <SummaryCards holdings={holdings} />
+
+      <div>
+        <h3 className="mb-4 text-lg font-semibold">P&L Summary</h3>
+        <PnlSummary holdings={holdings} />
+      </div>
 
       <div>
         <h3 className="mb-4 text-lg font-semibold">Live Prices</h3>

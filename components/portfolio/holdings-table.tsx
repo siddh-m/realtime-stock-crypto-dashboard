@@ -10,25 +10,13 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { useQueries } from "@tanstack/react-query";
 import { assetKeys } from "@/lib/query-keys";
+import { calcHoldingPnl } from "@/lib/services/pnl";
 import { RemoveAssetDialog } from "./remove-asset-dialog";
 import type { Holding } from "./portfolio-content";
 import type { NormalizedQuote } from "@/types/api";
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value < 1 ? 6 : 2,
-  }).format(value);
-}
-
-function formatPercent(value: number): string {
-  const sign = value >= 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
-}
 
 async function fetchQuote(
   symbol: string,
@@ -75,51 +63,48 @@ export function HoldingsTable({ holdings }: { holdings: Holding[] }) {
       <TableBody>
         {holdings.map((holding, idx) => {
           const quoteData = quotes[idx]?.data;
-          const livePrice = quoteData?.price ?? holding.currentPrice;
-          const value = holding.quantity * livePrice;
-          const pnl = (livePrice - holding.avgBuyPrice) * holding.quantity;
-          const pnlPercent =
-            holding.avgBuyPrice > 0
-              ? ((livePrice - holding.avgBuyPrice) / holding.avgBuyPrice) * 100
-              : 0;
+          const live = quoteData
+            ? { price: quoteData.price, changePercent: quoteData.changePercent }
+            : null;
+          const pnl = calcHoldingPnl(holding, live);
 
           return (
             <TableRow key={holding.id}>
               <TableCell className="font-medium">
-                {holding.name}
+                {pnl.name}
                 <Badge variant="outline" className="ml-2 text-xs">
-                  {holding.type}
+                  {pnl.type}
                 </Badge>
               </TableCell>
-              <TableCell>{holding.symbol}</TableCell>
+              <TableCell>{pnl.symbol}</TableCell>
               <TableCell className="text-right">
-                {holding.quantity.toFixed(holding.quantity < 1 ? 6 : 2)}
+                {pnl.quantity.toFixed(pnl.quantity < 1 ? 6 : 2)}
               </TableCell>
               <TableCell className="text-right">
-                {formatCurrency(holding.avgBuyPrice)}
+                {formatCurrency(pnl.avgBuyPrice)}
               </TableCell>
               <TableCell className="text-right">
-                {formatCurrency(livePrice)}
+                {formatCurrency(pnl.livePrice)}
               </TableCell>
               <TableCell className="text-right font-medium">
-                {formatCurrency(value)}
+                {formatCurrency(pnl.value)}
               </TableCell>
               <TableCell
                 className={cn(
                   "text-right font-medium",
-                  pnl >= 0 ? "text-green-500" : "text-red-500"
+                  pnl.unrealisedPnl >= 0 ? "text-green-500" : "text-red-500"
                 )}
               >
-                {formatCurrency(Math.abs(pnl))}
-                {pnl < 0 ? " loss" : ""}
+                {pnl.unrealisedPnl >= 0 ? "+" : "-"}
+                {formatCurrency(Math.abs(pnl.unrealisedPnl))}
               </TableCell>
               <TableCell
                 className={cn(
                   "text-right",
-                  pnlPercent >= 0 ? "text-green-500" : "text-red-500"
+                  pnl.returnPercent >= 0 ? "text-green-500" : "text-red-500"
                 )}
               >
-                {formatPercent(pnlPercent)}
+                {formatPercent(pnl.returnPercent)}
               </TableCell>
               <TableCell>
                 <RemoveAssetDialog

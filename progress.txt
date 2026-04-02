@@ -43,6 +43,9 @@
 - Price history caching: `getOrFetchHistory()` in `lib/services/price-history.ts` checks DB → fills gaps from API → returns from DB
 - PriceHistory has `@@unique([assetId, timestamp])` for `createMany({ skipDuplicates: true })` bulk inserts
 - Prisma 7 accepts plain numbers for Decimal fields in `createMany` — no need to construct `Decimal` objects
+- Shared formatting utilities in `lib/utils/format.ts` — `formatCurrency()`, `formatPercent()`, `formatNumber()` — import from there, don't duplicate
+- P&L calculation service in `lib/services/pnl.ts` — `calcHoldingPnl()` for per-asset, `calcPortfolioPnl()` for portfolio-level aggregates
+- Portfolio `Holding` type uses uppercase "STOCK"/"CRYPTO" from API; `HoldingInput` in pnl.ts accepts both cases
 
 ---
 
@@ -427,4 +430,21 @@
   - Prisma 7 generated client in this project does NOT have `runtime/library` path — don't import from there
   - `prisma migrate dev` fails in non-interactive environments — use `prisma db push --accept-data-loss` for schema sync
   - Gap-filling strategy: find latest cached timestamp, fetch only from `latestTs + 1 day` to requested `toTs`
+---
+
+## 2026-04-02 - US-022
+- Created `lib/utils/format.ts` with shared `formatCurrency()`, `formatPercent()`, `formatNumber()` using Intl.NumberFormat
+- Created `lib/services/pnl.ts` with `calcHoldingPnl()` (per-asset) and `calcPortfolioPnl()` (portfolio-level aggregates)
+- Created `components/dashboard/pnl-summary.tsx` showing Total Invested, Current Value, Total P&L, Return %
+- Updated `components/portfolio/holdings-table.tsx` to use P&L service with green/red color coding
+- Updated `components/dashboard/summary-cards.tsx` to use centralized P&L service and shared format utils
+- Updated `components/dashboard/dashboard-content.tsx` to include PnlSummary section
+- Consolidated duplicate `formatCurrency`/`formatPercent` from price-card.tsx, asset-detail-content.tsx, transactions-table.tsx
+- Files changed: lib/utils/format.ts, lib/services/pnl.ts, components/dashboard/pnl-summary.tsx, components/dashboard/summary-cards.tsx, components/dashboard/dashboard-content.tsx, components/dashboard/price-card.tsx, components/portfolio/holdings-table.tsx, components/asset/asset-detail-content.tsx, components/transactions/transactions-table.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Portfolio `Holding` type from API uses uppercase "STOCK"/"CRYPTO" while dashboard uses lowercase — P&L service HoldingInput accepts both
+  - `calcPortfolioPnl()` returns `holdings: HoldingPnl[]` with computed fields so components can iterate without recalculating
+  - Daily P&L is an approximation: `(quantity * livePrice * changePercent) / 100` per holding
+  - `asset-stats.tsx` has its own compact `formatCurrency` ($1.5B, $2.3M) which is intentionally different from the shared version
+  - All quality checks (typecheck, lint, build) pass after consolidation
 ---
