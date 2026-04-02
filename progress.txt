@@ -9,6 +9,7 @@
 - Prisma 7 requires `@prisma/adapter-pg` driver adapter — `new PrismaClient({ adapter: new PrismaPg(url) })`
 - Import PrismaClient from `@/lib/generated/prisma/client`, NOT `@prisma/client`
 - Run `npx prisma generate` after clone or schema changes (output is gitignored at `lib/generated/`)
+- DATABASE_URL special characters (`#`, `*`, `+`) must be URL-encoded in `.env` for Prisma to parse correctly
 
 ---
 
@@ -52,4 +53,20 @@
   - Import PrismaClient from `@/lib/generated/prisma/client` (no index.ts in generated dir)
   - Generated files are in `lib/generated/prisma/` and must be in .gitignore — run `npx prisma generate` after clone
   - `prisma.config.ts` imports `dotenv/config` — dotenv is already in node_modules via Prisma deps
+---
+
+## 2026-04-02 - US-004
+- Added User, Account, Session, VerificationToken models to prisma/schema.prisma following Auth.js Prisma adapter schema
+- User model includes: id (cuid), name, email (unique), emailVerified, hashedPassword (nullable for OAuth users), image, createdAt, updatedAt
+- Account model includes OAuth fields with cascade delete relation to User, unique constraint on [provider, providerAccountId]
+- Session model includes sessionToken (unique), userId, expires with cascade delete relation to User
+- VerificationToken model includes identifier, token, expires with unique constraint on [identifier, token]
+- Fixed DATABASE_URL encoding issue (special chars `#`, `*`, `+` need URL-encoding)
+- Migration `20260402180510_init_auth` applied successfully to Supabase PostgreSQL
+- Files changed: prisma/schema.prisma, prisma/migrations/20260402180510_init_auth/migration.sql, .env, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - DATABASE_URL passwords with special characters (`#`, `*`, `+`) must be URL-encoded (e.g., `#` → `%23`, `*` → `%2A`, `+` → `%2B`)
+  - Auth.js Account model uses snake_case for OAuth token fields (refresh_token, access_token, id_token) — this is the adapter convention
+  - Account, Session use cascade delete on User relation — deleting a user cleans up all related auth records
+  - Use `@db.Text` for token fields (refresh_token, access_token, id_token) as they can be very long strings
 ---

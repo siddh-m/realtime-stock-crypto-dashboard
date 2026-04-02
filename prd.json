@@ -60,7 +60,7 @@
         "npx prisma migrate dev --name init-auth runs successfully and creates the tables in Supabase"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Follow Auth.js Prisma adapter schema from https://authjs.dev/getting-started/adapters/prisma. Add hashedPassword String? to User model for credentials auth. Run migration after schema is defined. The migration runs against Supabase PostgreSQL via DATABASE_URL. Verify tables exist with npx prisma studio. The hashedPassword field is nullable because OAuth users won't have one."
     },
     {
