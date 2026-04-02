@@ -135,7 +135,7 @@
         "TanStack Query devtools are conditionally included in development mode"
       ],
       "priority": 9,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i @tanstack/react-query @tanstack/react-query-devtools zustand. Create app/providers.tsx as 'use client'. Configure QueryClient defaults: staleTime 30000, gcTime 300000, refetchOnWindowFocus true, retry 3. Zustand store uses persist middleware with localStorage for theme preference. Import and wrap with SessionProvider from next-auth/react. Only render ReactQueryDevtools when process.env.NODE_ENV === 'development'."
     },
     {

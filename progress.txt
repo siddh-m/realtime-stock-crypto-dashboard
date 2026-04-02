@@ -22,6 +22,9 @@
 - Zod 4 is installed (not v3) — use `.issues` instead of `.errors` on ZodError (e.g., `parsed.error.issues[0].message`)
 - shadcn/ui v4 base-nova style does NOT include a `form` component — use react-hook-form + zod directly with Label/Input
 - Shared validation schemas go in `lib/validations/` — export both the schema and inferred types
+- TanStack Query defaults: staleTime 30s, gcTime 300s, refetchOnWindowFocus true, retry 3 (configured in app/providers.tsx)
+- Zustand stores go in `stores/` directory — use `persist` middleware for state that should survive page reloads
+- App-level providers in `app/providers.tsx`: SessionProvider → QueryClientProvider → children → ReactQueryDevtools
 
 ---
 
@@ -151,4 +154,20 @@
   - Registration flow: POST to /api/auth/register, then signIn('credentials') on success for auto-login
   - react-hook-form `register()` + `aria-invalid={!!errors.field}` integrates well with shadcn Input (uses `aria-invalid:` styling)
   - Auth route group `(auth)` does not affect URL paths — /login and /register render at root level
+---
+
+## 2026-04-02 - US-009
+- Installed @tanstack/react-query, @tanstack/react-query-devtools, and zustand
+- Created app/providers.tsx ('use client') wrapping children with SessionProvider and QueryClientProvider
+- QueryClient configured with staleTime: 30s, gcTime: 300s, refetchOnWindowFocus: true, retry: 3
+- ReactQueryDevtools conditionally rendered only in development mode
+- Created stores/ui-store.ts with Zustand persist middleware: sidebarCollapsed (boolean) and theme ('light'|'dark'|'system') state
+- Updated app/layout.tsx to wrap children inside Providers component
+- Files changed: package.json, package-lock.json, app/providers.tsx, app/layout.tsx, stores/ui-store.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - TanStack Query QueryClient must be created in useState to avoid re-creation on re-renders in client components
+  - Zustand persist middleware uses localStorage by default — store name 'ui-store' is the key
+  - SessionProvider from next-auth/react wraps outermost (before QueryClientProvider) so auth state is available to all queries
+  - ReactQueryDevtools auto-hides in production but conditional render with NODE_ENV check is belt-and-suspenders
+  - All three packages installed with zero peer dependency issues on Next.js 16
 ---
