@@ -1,3 +1,8 @@
+export const portfolioKeys = {
+  all: ['portfolio'] as const,
+  holdings: () => [...portfolioKeys.all, 'holdings'] as const,
+};
+
 export const assetKeys = {
   all: ['assets'] as const,
   quotes: () => [...assetKeys.all, 'quote'] as const,

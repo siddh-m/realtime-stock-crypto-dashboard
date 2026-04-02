@@ -311,3 +311,25 @@
   - shadcn/ui v4 Button uses `render` prop to compose with Link: `<Button render={<Link href="/portfolio" />}>`
   - Holdings type exported from dashboard-content.tsx for reuse in summary-cards.tsx
 ---
+
+## 2026-04-02 - US-017
+- Built portfolio management page with holdings table, add asset dialog, and remove confirmation
+- Created GET/POST API route at app/api/portfolio/route.ts: GET fetches default portfolio with holdings, POST upserts Asset + PortfolioAsset + BUY Transaction atomically
+- Created DELETE API route at app/api/portfolio/[id]/route.ts: verifies ownership then deletes PortfolioAsset
+- POST recalculates avgBuyPrice on existing holdings: newAvg = ((oldQty * oldAvg) + (newQty * newPrice)) / (oldQty + newQty)
+- Created PortfolioContent client component at components/portfolio/portfolio-content.tsx with TanStack Query for data fetching
+- Created HoldingsTable at components/portfolio/holdings-table.tsx with live prices via useQueries, P&L calculation per row
+- Created AddAssetDialog at components/portfolio/add-asset-dialog.tsx: two-step flow (search → enter qty/price), uses useAssetSearch hook
+- Created RemoveAssetDialog at components/portfolio/remove-asset-dialog.tsx with AlertDialog confirmation
+- Added portfolioKeys to lib/query-keys.ts for consistent cache management
+- Added shadcn components: table, dialog, alert-dialog
+- Files changed: app/api/portfolio/route.ts, app/api/portfolio/[id]/route.ts, app/(dashboard)/portfolio/page.tsx, components/portfolio/portfolio-content.tsx, components/portfolio/holdings-table.tsx, components/portfolio/add-asset-dialog.tsx, components/portfolio/remove-asset-dialog.tsx, lib/query-keys.ts, components/ui/table.tsx, components/ui/dialog.tsx, components/ui/alert-dialog.tsx, prd.json
+- **Learnings for future iterations:**
+  - Portfolio components go in `components/portfolio/` directory
+  - Next.js 16 dynamic route params are `Promise<{ id: string }>` — must `await params` in route handlers
+  - shadcn/ui v4 Dialog uses `@base-ui/react/dialog` primitives — `DialogTrigger` uses `render` prop for composition (e.g., `render={<Button />}`)
+  - shadcn/ui v4 AlertDialogAction is just a styled Button — AlertDialogCancel uses `render={<Button variant={variant} />}` internally
+  - useMutation with onSuccess invalidation of portfolioKeys.all refreshes all portfolio-related queries
+  - AddAssetDialog two-step flow: first search/select asset, then enter quantity and price — provides better UX than a single form
+  - Portfolio API uses Prisma $transaction for atomic upsert of Asset + PortfolioAsset + Transaction
+---

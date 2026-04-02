@@ -255,7 +255,7 @@
         "Adding an asset upserts the Asset record, creates/updates PortfolioAsset, and records a BUY transaction"
       ],
       "priority": 17,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add table dialog alert-dialog. Use shadcn Table with proper headers. Add Asset dialog: use useAssetSearch for autocomplete, show results in a list, select one, then enter qty and price. POST /api/portfolio should: upsert Asset, upsert PortfolioAsset (recalc avgBuyPrice), create Transaction. Use Prisma transaction for atomicity. Use TanStack Query useMutation with onSuccess invalidation. P&L = (currentPrice - avgBuyPrice) * quantity."
     },
     {
