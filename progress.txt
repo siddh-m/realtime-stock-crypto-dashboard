@@ -10,6 +10,8 @@
 - Import PrismaClient from `@/lib/generated/prisma/client`, NOT `@prisma/client`
 - Run `npx prisma generate` after clone or schema changes (output is gitignored at `lib/generated/`)
 - DATABASE_URL special characters (`#`, `*`, `+`) must be URL-encoded in `.env` for Prisma to parse correctly
+- Use `@db.Decimal(18, 8)` for all monetary/quantity fields — handles crypto micro-fractions and stock prices
+- Enums: AssetType (STOCK/CRYPTO), TransactionType (BUY/SELL) defined in schema.prisma
 
 ---
 
@@ -69,4 +71,20 @@
   - Auth.js Account model uses snake_case for OAuth token fields (refresh_token, access_token, id_token) — this is the adapter convention
   - Account, Session use cascade delete on User relation — deleting a user cleans up all related auth records
   - Use `@db.Text` for token fields (refresh_token, access_token, id_token) as they can be very long strings
+---
+
+## 2026-04-02 - US-005
+- Added AssetType (STOCK/CRYPTO) and TransactionType (BUY/SELL) enums to Prisma schema
+- Added Asset model with symbol (unique, indexed), name, type, currentPrice (Decimal 18,8), lastUpdated, logoUrl
+- Added Portfolio model with name, userId (indexed, FK to User with cascade), isDefault, timestamps
+- Added PortfolioAsset model with portfolioId/assetId FKs (cascade delete), quantity/avgBuyPrice (Decimal 18,8), unique [portfolioId, assetId]
+- Added Transaction model with portfolioId/assetId FKs (cascade delete), type enum, quantity/price/total (Decimal 18,8), timestamp
+- Added portfolios relation to User model
+- Migration `20260402180820_add_portfolio_models` applied successfully
+- Files changed: prisma/schema.prisma, prisma/migrations/20260402180820_add_portfolio_models/migration.sql, prd.json
+- **Learnings for future iterations:**
+  - Use `@db.Decimal(18, 8)` for monetary/quantity fields — 18 total digits, 8 decimal places handles both crypto (small fractions) and stock prices
+  - Cascade delete on Portfolio → PortfolioAsset and Portfolio → Transaction ensures cleanup when portfolios are deleted
+  - Asset.symbol has both `@unique` and `@@index([symbol])` — unique already creates an index but explicit index documents intent
+  - PortfolioAsset uses `@@unique([portfolioId, assetId])` compound constraint to prevent duplicate holdings
 ---

@@ -75,7 +75,7 @@
         "npx prisma migrate dev --name add-portfolio-models runs successfully"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "Use Prisma enums for AssetType (STOCK, CRYPTO) and TransactionType (BUY, SELL). Add indexes on frequently queried fields: Asset.symbol, Portfolio.userId. Add cascade delete: Portfolio -> PortfolioAsset, Portfolio -> Transaction. Use Decimal type for all monetary/quantity fields to avoid floating point issues."
     },
     {
