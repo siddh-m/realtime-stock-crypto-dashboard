@@ -128,3 +128,19 @@
     @apply font-sans;
   }
 }
+
+@keyframes price-flash {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.7 0.15 250 / 40%);
+  }
+  50% {
+    box-shadow: 0 0 0 4px oklch(0.7 0.15 250 / 20%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.7 0.15 250 / 0%);
+  }
+}
+
+.animate-price-flash {
+  animation: price-flash 0.8s ease-out;
+}

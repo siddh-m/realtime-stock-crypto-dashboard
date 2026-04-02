@@ -225,7 +225,7 @@
         "Skeleton loading state shows while data is fetching using shadcn Skeleton component"
       ],
       "priority": 15,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add skeleton badge. Use CSS grid: grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4. Format prices with Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }). Change %: toFixed(2) with +/- prefix. Pulse animation: track previous price in useRef, compare in useEffect, add animate-pulse class for 1s when changed. Use useAssetQuote hook for data."
     },
     {

@@ -272,3 +272,22 @@
   - All fetch functions parse `{ data: T }` from the response body and throw on non-ok status, which TanStack Query catches as query errors
   - Hooks use `enabled` option to prevent fetching when required params are undefined — critical for conditional rendering
 ---
+
+## 2026-04-02 - US-015
+- Created PriceCard component at components/dashboard/price-card.tsx displaying symbol, name, price, 24h change %, high/low
+- Positive changes shown in green (#22c55e/text-green-500) with TrendingUp icon, negative in red (#ef4444/text-red-500) with TrendingDown icon
+- Price flash animation via CSS keyframe (animate-price-flash) triggered by useEffect detecting price changes via useRef
+- Created PriceCardGrid at components/dashboard/price-card-grid.tsx with responsive grid (1/2/3/4 cols)
+- PriceCardGrid supports initialData prop for server-side hydration of TanStack Query data
+- Created PriceCardSkeleton at components/dashboard/price-card-skeleton.tsx matching card content shape
+- Added shadcn skeleton and badge components
+- Added price-flash keyframe animation to globals.css
+- Files changed: components/dashboard/price-card.tsx, components/dashboard/price-card-grid.tsx, components/dashboard/price-card-skeleton.tsx, components/ui/skeleton.tsx, components/ui/badge.tsx, app/globals.css, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Dashboard components go in `components/dashboard/` directory
+  - Price formatting: use Intl.NumberFormat with maximumFractionDigits 6 for crypto (< $1) and 2 for others
+  - CSS animation restart trick: remove class → force reflow via `void element.offsetWidth` → re-add class
+  - PriceCardGrid accepts `initialData` map (keyed by symbol) for SSR hydration — use `data ?? initial` fallback pattern
+  - Skeleton components should be separate files for reusability — PriceCardSkeleton can be imported independently
+  - Custom keyframe animations go in globals.css (not @theme inline) since Tailwind CSS 4 @theme is for design tokens only
+---
