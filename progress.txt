@@ -59,6 +59,7 @@
 - Responsive tables: render `<Table>` with `hidden md:block` and Card-based layout with `md:hidden` for mobile
 - Next.js 16 error boundaries use `unstable_retry` prop (not `reset`) — see `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md`
 - TanStack Query v5 global error callbacks: use `QueryCache({ onError })` and `MutationCache({ onError })` in `new QueryClient()`
+- lightweight-charts v4+: use series constructors (`LineSeries`, `CandlestickSeries`) with `chart.addSeries()`, lineStyle 2 = dashed
 
 ---
 
@@ -625,4 +626,21 @@
   - TanStack Query v5: use `QueryCache({ onError })` and `MutationCache({ onError })` for global error callbacks — `defaultOptions.queries.onError` was removed in v5
   - All data-fetching components in this codebase already had content-shaped skeletons — no additional skeleton work needed
   - `retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30_000)` gives 1s, 2s, 4s backoff capped at 30s
+---
+
+## 2026-04-02 - US-032
+- Built performance analytics page with portfolio value line chart and S&P 500 benchmark comparison
+- Created performance calculation service that replays transactions against historical prices to build daily portfolio value
+- Benchmark line (SPY) normalized to portfolio starting value for direct comparison
+- Key metrics: Total Return %, Annualized Return %, Best Day, Worst Day
+- Time range selector: 1M, 3M, 6M, 1Y, ALL
+- Added /performance route to sidebar navigation
+- Files changed: lib/services/performance.ts (new), app/api/performance/route.ts (new), hooks/use-performance.ts (new), components/performance/performance-content.tsx (new), app/(dashboard)/performance/page.tsx (new), components/layout/sidebar.tsx, lib/query-keys.ts, prd.json
+- **Learnings for future iterations:**
+  - lightweight-charts v4+ uses `LineSeries` constructor (not `addLineSeries`) — same pattern as `CandlestickSeries`
+  - `lineStyle: 2` in lightweight-charts creates a dashed line (useful for benchmark overlay)
+  - Performance calculation: replay transactions chronologically, carry forward last known prices for days without data
+  - Benchmark normalization formula: `(benchmarkPrice / benchmarkStartPrice) * portfolioStartValue`
+  - Annualized return: `(endValue / startValue) ^ (365 / days) - 1`
+  - PriceHistory timestamps need day-normalization (`Math.floor(ts / DAY_S) * DAY_S`) for consistent map lookups
 ---

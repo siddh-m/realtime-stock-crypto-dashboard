@@ -40,3 +40,8 @@ export const alertKeys = {
   all: ['alerts'] as const,
   list: () => [...alertKeys.all, 'list'] as const,
 };
+
+export const performanceKeys = {
+  all: ['performance'] as const,
+  data: (range: string) => [...performanceKeys.all, range] as const,
+};

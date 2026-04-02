@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   Eye,
   Bell,
+  TrendingUp,
   PanelLeftClose,
   PanelLeft,
 } from "lucide-react";
@@ -27,6 +28,7 @@ const navItems = [
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/watchlist", label: "Watchlist", icon: Eye },
   { href: "/alerts", label: "Alerts", icon: Bell },
+  { href: "/performance", label: "Performance", icon: TrendingUp },
 ];
 
 export function Sidebar() {
