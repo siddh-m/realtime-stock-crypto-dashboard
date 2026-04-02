@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 
-/** GET: Check if an asset is in the user's default watchlist */
+/**
+ * GET: Two modes:
+ * - ?symbol=X  → check if symbol is in user's default watchlist (legacy)
+ * - (no symbol) → return all user watchlists with items
+ */
 export async function GET(request: Request) {
   const session = await auth();
   if (!session?.user) {
@@ -12,26 +16,39 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const symbol = searchParams.get('symbol');
 
-  if (!symbol) {
-    return NextResponse.json({ error: 'Missing symbol parameter' }, { status: 400 });
+  // Legacy: check single-symbol status
+  if (symbol) {
+    const watchlist = await prisma.watchlist.findFirst({
+      where: { userId: session.user.id },
+      include: {
+        items: {
+          include: { asset: true },
+          where: { asset: { symbol: symbol.toUpperCase() } },
+        },
+      },
+    });
+
+    return NextResponse.json({
+      data: {
+        inWatchlist: (watchlist?.items.length ?? 0) > 0,
+        watchlistId: watchlist?.id ?? null,
+      },
+    });
   }
 
-  const watchlist = await prisma.watchlist.findFirst({
+  // Return all watchlists with items + asset data
+  const watchlists = await prisma.watchlist.findMany({
     where: { userId: session.user.id },
     include: {
       items: {
         include: { asset: true },
-        where: { asset: { symbol: symbol.toUpperCase() } },
+        orderBy: { addedAt: 'desc' },
       },
     },
+    orderBy: { createdAt: 'asc' },
   });
 
-  return NextResponse.json({
-    data: {
-      inWatchlist: (watchlist?.items.length ?? 0) > 0,
-      watchlistId: watchlist?.id ?? null,
-    },
-  });
+  return NextResponse.json({ data: watchlists });
 }
 
 /** POST: Toggle an asset in/out of the user's default watchlist */
@@ -105,4 +122,28 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json({ data: { inWatchlist: true } });
+}
+
+/** PUT: Create a new named watchlist */
+export async function PUT(request: Request) {
+  const session = await auth();
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const body = await request.json();
+  const { name } = body as { name: string };
+
+  if (!name || !name.trim()) {
+    return NextResponse.json({ error: 'Missing required field: name' }, { status: 400 });
+  }
+
+  const watchlist = await prisma.watchlist.create({
+    data: {
+      userId: session.user.id,
+      name: name.trim(),
+    },
+  });
+
+  return NextResponse.json({ data: watchlist }, { status: 201 });
 }

@@ -51,6 +51,30 @@ export interface AssetDetail {
   industry?: string;
 }
 
+export interface WatchlistAsset {
+  id: string;
+  symbol: string;
+  name: string;
+  type: 'STOCK' | 'CRYPTO';
+  currentPrice: number;
+}
+
+export interface WatchlistItemData {
+  id: string;
+  watchlistId: string;
+  assetId: string;
+  addedAt: string;
+  asset: WatchlistAsset;
+}
+
+export interface WatchlistData {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt: string;
+  items: WatchlistItemData[];
+}
+
 export interface AlertData {
   id: string;
   assetId: string;

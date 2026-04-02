@@ -32,6 +32,7 @@ export const assetKeys = {
 
 export const watchlistKeys = {
   all: ['watchlist'] as const,
+  lists: () => [...watchlistKeys.all, 'lists'] as const,
   status: (symbol: string) => [...watchlistKeys.all, 'status', symbol] as const,
 };
 

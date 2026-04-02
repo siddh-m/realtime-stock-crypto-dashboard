@@ -405,7 +405,7 @@
         "Each item shows: symbol, name, price, 24h change %, and a mini SVG sparkline of 7-day trend"
       ],
       "priority": 27,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add tabs. Page uses Tabs to switch watchlists. Default watchlist created on registration (update register API). Add to Watchlist: dropdown or direct toggle showing available watchlists. Mini sparkline: simple SVG path element -- map last 7 price points to x,y coordinates, draw polyline. No charting library needed. API: validate asset exists before adding. Use TanStack Query for watchlist data with mutations for add/remove."
     },
     {

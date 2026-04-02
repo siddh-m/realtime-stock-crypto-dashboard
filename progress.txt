@@ -53,6 +53,9 @@
 - Custom server in `server.ts` — wraps Next.js with HTTP server + WebSocketServer; run via `tsx server.ts`
 - WebSocket upgrade handler filters by `/ws` pathname to avoid interfering with Next.js HMR
 - `usePriceStream(symbols)` hook connects to local WS and updates TanStack Query cache in real-time
+- shadcn/ui v4 Tabs: `value`/`onValueChange` on `<Tabs>`, `value` on `<TabsTrigger>` (from @base-ui/react/tabs)
+- Watchlist API: GET `/api/watchlist` (no params) returns all watchlists with items; `?symbol=X` checks status
+- Watchlist CRUD: PUT `/api/watchlist` creates, PATCH/DELETE `/api/watchlist/[id]`, POST/DELETE `/api/watchlist/[id]/items`
 
 ---
 
@@ -529,4 +532,27 @@
   - Alert checking must happen server-side (uses Prisma) — do it in the API route, not the client hook
   - useEffect with query.data dependency is the clean pattern for side effects (cache updates, toasts) after poll data arrives
   - react-hooks/exhaustive-deps is satisfied by [query.data, queryClient, symbolsKey] — no eslint-disable needed
+---
+
+## 2026-04-02 - US-027
+- Built full watchlist feature with multi-watchlist support, live prices, and sparklines
+- Installed shadcn tabs component for watchlist switching
+- Extended `app/api/watchlist/route.ts` to support listing all watchlists (GET without params) and creating named watchlists (PUT)
+- Created `app/api/watchlist/[id]/route.ts` for PATCH (rename) and DELETE watchlist
+- Created `app/api/watchlist/[id]/items/route.ts` for POST (add asset) and DELETE (remove asset)
+- Added `WatchlistData`, `WatchlistItemData`, `WatchlistAsset` types to `types/api.ts`
+- Extended `watchlistKeys` in `lib/query-keys.ts` with `lists()` key
+- Created `hooks/use-watchlists.ts` with hooks: useWatchlists, useCreateWatchlist, useRenameWatchlist, useDeleteWatchlist, useAddWatchlistItem, useRemoveWatchlistItem
+- Created `components/watchlist/sparkline.tsx` — SVG polyline sparkline with green/red color based on trend
+- Created `components/watchlist/add-to-watchlist-dialog.tsx` — search + add dialog for a specific watchlist
+- Created `components/watchlist/watchlist-content.tsx` — main content with Tabs, table, create/rename/delete dialogs
+- Created `app/(dashboard)/watchlist/page.tsx` — page wrapper
+- Files changed: prd.json, progress.txt, components/ui/tabs.tsx, app/api/watchlist/route.ts, app/api/watchlist/[id]/route.ts, app/api/watchlist/[id]/items/route.ts, types/api.ts, lib/query-keys.ts, hooks/use-watchlists.ts, components/watchlist/sparkline.tsx, components/watchlist/add-to-watchlist-dialog.tsx, components/watchlist/watchlist-content.tsx, app/(dashboard)/watchlist/page.tsx
+- **Learnings for future iterations:**
+  - shadcn/ui v4 Tabs uses @base-ui/react/tabs — value/onValueChange on Root, value on Tab (TabsTrigger)
+  - Existing watchlist toggle API (POST /api/watchlist) already handles default watchlist creation lazily
+  - Asset detail page already has star icon toggle via useWatchlistStatus/useToggleWatchlist hooks
+  - Sparkline: simple SVG polyline mapping data to x,y coordinates with min/max normalization — no library needed
+  - Next.js 16 dynamic route params are `Promise<{ id: string }>` — must `await params`
+  - WatchlistItemRow uses useAssetQuote + useAssetHistory per row for live data — TanStack Query deduplicates and caches
 ---
