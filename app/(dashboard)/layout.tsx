@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
+import { CommandPalette } from "@/components/search/command-palette";
 
 export default async function DashboardLayout({
   children,
@@ -30,6 +31,7 @@ export default async function DashboardLayout({
           </main>
         </div>
       </div>
+      <CommandPalette />
     </TooltipProvider>
   );
 }

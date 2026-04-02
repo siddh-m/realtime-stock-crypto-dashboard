@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Menu, LogOut } from "lucide-react";
+import { Menu, LogOut, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -70,7 +70,26 @@ export function Header({ userName, userEmail, userImage }: HeaderProps) {
 
       <h1 className="text-lg font-semibold">{pageTitle}</h1>
 
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
+        <Button
+          variant="outline"
+          className="relative h-8 w-full justify-start gap-2 rounded-lg text-sm text-muted-foreground sm:w-56 md:w-64"
+          onClick={() => {
+            document.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "k", metaKey: true })
+            );
+          }}
+        >
+          <Search className="size-4" />
+          <span className="hidden sm:inline-flex">Search assets...</span>
+          <span className="sm:hidden">Search</span>
+          <kbd className="pointer-events-none ml-auto hidden h-5 items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium sm:flex">
+            <span className="text-xs">⌘</span>K
+          </kbd>
+        </Button>
+      </div>
+
+      <div>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

@@ -420,7 +420,7 @@
         "Recent searches (last 10) are stored in localStorage and shown when palette opens with empty query"
       ],
       "priority": 28,
-      "passes": false,
+      "passes": true,
       "notes": "Add shadcn: npx shadcn@latest add command. shadcn Command is built on cmdk -- perfect for this. Use useAssetSearch hook for both types (fire two parallel queries). Debounce input 300ms. Store recent searches in Zustand with persist middleware. Show CommandGroup headings: 'Recent', 'Stocks', 'Crypto'. On select: router.push(/asset/${symbol}?type=${type}). Register global keydown listener for Ctrl+K/Cmd+K in a useEffect."
     },
     {
