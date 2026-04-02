@@ -450,7 +450,7 @@
         "Toggle is placed in the header next to the user profile dropdown"
       ],
       "priority": 30,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i next-themes. Wrap app with ThemeProvider in providers.tsx: attribute='class', defaultTheme='system', enableSystem=true. ThemeToggle: use shadcn DropdownMenu with Sun/Moon/Monitor Lucide icons. In CandlestickChart useEffect, detect theme changes and call chart.applyOptions() with appropriate colors. Tailwind CSS 4 dark mode: ensure @media (prefers-color-scheme: dark) or class strategy is configured in globals.css."
     },
     {

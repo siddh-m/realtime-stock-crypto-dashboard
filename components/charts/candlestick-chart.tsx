@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { useTheme } from 'next-themes';
 import {
   createChart,
   CandlestickSeries,
@@ -22,8 +23,6 @@ interface CandlestickChartProps {
   selectedRange: TimeRange;
   /** Callback when time range changes */
   onRangeChange: (range: TimeRange) => void;
-  /** Use dark theme colors */
-  dark?: boolean;
   /** Chart height in pixels */
   height?: number;
   /** Additional CSS class on the wrapper */
@@ -106,7 +105,6 @@ export function CandlestickChart({
   data,
   selectedRange,
   onRangeChange,
-  dark = false,
   height = 400,
   className,
 }: CandlestickChartProps) {
@@ -114,6 +112,8 @@ export function CandlestickChart({
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === 'dark';
 
   // Create chart on mount, recreate when dark/height changes
   useEffect(() => {

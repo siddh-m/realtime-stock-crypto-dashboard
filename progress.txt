@@ -589,3 +589,21 @@
   - shadcn/ui Card with `size="sm"` works well for mobile card layouts
   - Watchlist TabsList can overflow on mobile — wrap with `overflow-x-auto` div
 ---
+
+## 2026-04-02 - US-030
+- Implemented dark mode with theme toggle using next-themes
+- Added ThemeProvider (attribute="class", defaultTheme="system", enableSystem) wrapping QueryClientProvider in app/providers.tsx
+- Added suppressHydrationWarning to `<html>` tag in app/layout.tsx (required by next-themes)
+- Created components/theme/theme-toggle.tsx with DropdownMenu offering Light/Dark/System options using Sun/Moon/Monitor icons
+- Added ThemeToggle to header.tsx next to user profile dropdown
+- Updated CandlestickChart to use `useTheme()` from next-themes instead of manual `dark` prop — chart auto-adapts to theme changes
+- Removed unused `dark` prop from CandlestickChart interface (was not being passed by consumers anyway)
+- Dark mode CSS variables were already defined in globals.css (.dark class) with `@custom-variant dark (&:is(.dark *))` — no CSS changes needed
+- Files changed: app/providers.tsx, app/layout.tsx, components/theme/theme-toggle.tsx (new), components/layout/header.tsx, components/charts/candlestick-chart.tsx, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - next-themes requires `suppressHydrationWarning` on `<html>` tag to avoid hydration mismatch from injected class
+  - `useTheme().resolvedTheme` returns the actual theme ("light"/"dark") even when set to "system" — use this for conditional rendering
+  - shadcn/ui globals.css already ships with `.dark` class CSS variables — no additional dark mode styles needed
+  - ThemeProvider must wrap components that use `useTheme()` — place it high in the provider tree
+  - CandlestickChart recreates on `dark` change via useEffect dependency — theme switches trigger a full chart rebuild
+---

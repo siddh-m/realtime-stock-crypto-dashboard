@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Menu, LogOut, Search } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -88,6 +89,8 @@ export function Header({ userName, userEmail, userImage }: HeaderProps) {
           </kbd>
         </Button>
       </div>
+
+      <ThemeToggle />
 
       <div>
         <DropdownMenu>
