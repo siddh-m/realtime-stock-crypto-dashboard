@@ -19,4 +19,12 @@ export const assetKeys = {
   histories: () => [...assetKeys.all, 'history'] as const,
   history: (symbol: string, type: string, resolution: string) =>
     [...assetKeys.histories(), symbol, type, resolution] as const,
+  details: () => [...assetKeys.all, 'detail'] as const,
+  detail: (symbol: string, type: string) =>
+    [...assetKeys.details(), symbol, type] as const,
+};
+
+export const watchlistKeys = {
+  all: ['watchlist'] as const,
+  status: (symbol: string) => [...watchlistKeys.all, 'status', symbol] as const,
 };

@@ -36,6 +36,10 @@
 - Query key factory in `lib/query-keys.ts` — use `assetKeys.quote(symbol, type)` etc. for consistent cache keys
 - Custom hooks go in `hooks/` directory — all data-fetching hooks use TanStack Query with typed returns
 - API fetch pattern in hooks: parse `{ data: T }` from response, throw on non-ok status for TanStack Query error handling
+- Asset detail components go in `components/asset/` directory
+- React strict lint forbids `setState` inside `useEffect` — use conditional rendering to mount/unmount child components with fresh initial state instead
+- Watchlist API: GET `/api/watchlist?symbol=X` checks status, POST `/api/watchlist` toggles (auto-creates default watchlist if none exists)
+- `next/image` with `unoptimized` prop for external logos (Finnhub/CoinGecko) since domains are dynamic
 
 ---
 
@@ -381,4 +385,26 @@
   - React strict lint: cannot write to `ref.current` during render (react-hooks/refs) — only write in effects or callbacks
   - Data deduplication is needed because API responses may have duplicate timestamps
   - Chart `fitContent()` after `setData()` ensures all candles are visible
+---
+
+## 2026-04-02 - US-020
+- Built asset detail page at app/(dashboard)/asset/[symbol]/page.tsx with dynamic route and searchParams for type (stock/crypto)
+- Created AssetDetail type in types/api.ts for detailed stats: market cap, volume, high/low, ATH/ATL, logo, exchange, industry
+- Created GET app/api/assets/detail/route.ts: fetches Finnhub quote+profile (stocks) or CoinGecko market data (crypto), returns normalized AssetDetail
+- Created GET/POST app/api/watchlist/route.ts: GET checks watchlist status, POST toggles asset in/out of user's default watchlist (auto-creates if missing)
+- Created AssetDetailContent client component at components/asset/asset-detail-content.tsx: header with logo/price/change, chart, stats, action buttons
+- Created AssetStats component at components/asset/asset-stats.tsx: 2x3 grid of stat cards (Market Cap, Volume, 24h High/Low, ATH/ATL or 52w High/Low, Exchange/Industry)
+- Created QuickTransactionDialog at components/asset/quick-transaction-dialog.tsx: pre-filled Buy/Sell form with symbol, name, and current price
+- Watchlist toggle button uses filled/outlined star icon showing current status
+- Created useAssetDetail hook at hooks/use-asset-detail.ts and useWatchlistStatus/useToggleWatchlist hooks at hooks/use-watchlist-status.ts
+- Added assetKeys.detail and watchlistKeys to lib/query-keys.ts
+- Files changed: types/api.ts, app/api/assets/detail/route.ts, app/api/watchlist/route.ts, app/(dashboard)/asset/[symbol]/page.tsx, components/asset/asset-detail-content.tsx, components/asset/asset-stats.tsx, components/asset/quick-transaction-dialog.tsx, hooks/use-asset-detail.ts, hooks/use-watchlist-status.ts, lib/query-keys.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - Asset components go in `components/asset/` directory
+  - React strict lint forbids `setState` inside `useEffect` body — use conditional rendering (`{open && <Form />}`) to reset form state by unmounting/remounting
+  - Finnhub `marketCapitalization` is in millions — multiply by 1,000,000 for actual value
+  - CoinGecko `/coins/{id}` with `market_data=true` returns comprehensive stats (ATH, ATL, market cap, volume, 24h high/low)
+  - Use `next/image` with `unoptimized` for external logo URLs from Finnhub/CoinGecko since domains vary
+  - Watchlist auto-creation: POST creates a default "My Watchlist" if user has none — prevents errors on first use
+  - Prisma compound unique `watchlistId_assetId` is the key name for `findUnique` on `WatchlistItem`
 ---
