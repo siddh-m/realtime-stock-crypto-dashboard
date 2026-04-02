@@ -6,6 +6,9 @@
 - Path alias: `@/*` maps to `./*` root
 - `.env.example` lists all required env vars; `.env` is gitignored
 - MUST read `node_modules/next/dist/docs/` before writing Next.js code (AGENTS.md requirement)
+- Prisma 7 requires `@prisma/adapter-pg` driver adapter — `new PrismaClient({ adapter: new PrismaPg(url) })`
+- Import PrismaClient from `@/lib/generated/prisma/client`, NOT `@prisma/client`
+- Run `npx prisma generate` after clone or schema changes (output is gitignored at `lib/generated/`)
 
 ---
 
@@ -33,4 +36,20 @@
   - Card component supports `size` prop ("default" | "sm") and uses data-slot attributes for composition
   - `npx shadcn@latest add <component> --yes` skips confirmation prompts
   - All four foundational components pass typecheck, lint, and build
+---
+
+## 2026-04-02 - US-003
+- Installed prisma@7.6.0, @prisma/client@7.6.0, @prisma/adapter-pg, pg, @types/pg
+- Initialized Prisma with `npx prisma init --datasource-provider postgresql`
+- Created global Prisma client singleton at lib/prisma.ts with globalThis pattern
+- Updated .gitignore to include lib/generated/ for Prisma generated client
+- Files changed: package.json, package-lock.json, prisma/schema.prisma, prisma.config.ts, lib/prisma.ts, .gitignore, prd.json
+- **Learnings for future iterations:**
+  - Prisma 7 uses `prisma-client` generator (not `prisma-client-js`) and outputs to `lib/generated/prisma/`
+  - Prisma 7 creates a `prisma.config.ts` file for datasource URL config (used for migrations), separate from runtime client
+  - Prisma 7 PrismaClient REQUIRES a driver adapter — cannot call `new PrismaClient()` with no args
+  - Use `@prisma/adapter-pg` with `PrismaPg` class: `new PrismaPg(process.env.DATABASE_URL!)` as the adapter
+  - Import PrismaClient from `@/lib/generated/prisma/client` (no index.ts in generated dir)
+  - Generated files are in `lib/generated/prisma/` and must be in .gitignore — run `npx prisma generate` after clone
+  - `prisma.config.ts` imports `dotenv/config` — dotenv is already in node_modules via Prisma deps
 ---

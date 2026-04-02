@@ -45,7 +45,7 @@
         "A global Prisma client singleton is created at lib/prisma.ts that avoids hot-reload issues in dev"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "Install: npm i prisma @prisma/client && npm i -D @types/pg. Run npx prisma init. The DATABASE_URL is already set in .env pointing to Supabase: postgresql://postgres:[password]@db.[ref].supabase.co:5432/postgres. Create lib/prisma.ts with globalThis pattern: globalThis.__prisma ?? new PrismaClient(). Supabase is just hosted PostgreSQL so Prisma works identically."
     },
     {
