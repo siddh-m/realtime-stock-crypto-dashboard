@@ -511,3 +511,22 @@
   - The `subscribedRef` pattern causes React `react-hooks/exhaustive-deps` warnings in cleanup; simpler to just close the WS without tracking subscriptions
   - `tsx` runs TypeScript directly for both dev and production server entry points
 ---
+
+## 2026-04-02 - US-026
+- Created batched crypto price API route at app/api/assets/crypto-prices/route.ts
+- Route accepts comma-separated `symbols` query param, resolves to CoinGecko IDs via TICKER_TO_COINGECKO_ID map
+- Batches all IDs into a single CoinGecko /simple/price request (staying well within 30 calls/min limit)
+- Updates Asset.currentPrice in DB and runs checkAlertsForAsset for each crypto with new prices
+- Returns { quotes: Record<symbol, NormalizedQuote>, triggeredAlerts: TriggeredAlert[] }
+- Created hooks/use-crypto-poll.ts with TanStack Query refetchInterval: 30s, refetchIntervalInBackground: false
+- Hook updates individual asset quote caches via queryClient.setQueryData on each poll
+- Triggered alerts show toast notifications via sonner
+- Added cryptoPollKeys to lib/query-keys.ts for cache key management
+- Files changed: app/api/assets/crypto-prices/route.ts, hooks/use-crypto-poll.ts, lib/query-keys.ts, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - CoinGecko getCoinPrice() already accepts string[] and joins with commas — single batched request out of the box
+  - refetchIntervalInBackground: false pauses polling when browser tab is hidden (Document.visibilityState)
+  - Alert checking must happen server-side (uses Prisma) — do it in the API route, not the client hook
+  - useEffect with query.data dependency is the clean pattern for side effects (cache updates, toasts) after poll data arrives
+  - react-hooks/exhaustive-deps is satisfied by [query.data, queryClient, symbolsKey] — no eslint-disable needed
+---

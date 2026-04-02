@@ -390,7 +390,7 @@
         "Polling pauses when browser tab is hidden via refetchIntervalInBackground: false"
       ],
       "priority": 26,
-      "passes": false,
+      "passes": true,
       "notes": "CoinGecko /simple/price accepts multiple IDs: ?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true. Use TanStack Query with refetchInterval: 30000, refetchIntervalInBackground: false. Extract crypto IDs from user's portfolio + watchlist. On response: iterate results, update individual asset quote caches, run alertChecker. Keep within 30 calls/min limit (one batch call every 30s = 2/min)."
     },
     {

@@ -8,6 +8,12 @@ export const transactionKeys = {
   list: (page?: number) => [...transactionKeys.all, 'list', page ?? 1] as const,
 };
 
+export const cryptoPollKeys = {
+  all: ['crypto-poll'] as const,
+  prices: (symbols: string[]) =>
+    [...cryptoPollKeys.all, ...symbols.sort()] as const,
+};
+
 export const assetKeys = {
   all: ['assets'] as const,
   quotes: () => [...assetKeys.all, 'quote'] as const,
