@@ -25,6 +25,11 @@
 - TanStack Query defaults: staleTime 30s, gcTime 300s, refetchOnWindowFocus true, retry 3 (configured in app/providers.tsx)
 - Zustand stores go in `stores/` directory — use `persist` middleware for state that should survive page reloads
 - App-level providers in `app/providers.tsx`: SessionProvider → QueryClientProvider → children → ReactQueryDevtools
+- shadcn/ui v4 base-nova Tooltip requires `TooltipProvider` wrapping — add it in dashboard layout or providers
+- shadcn/ui v4 Sheet uses `side` prop ("left"|"right"|"top"|"bottom") on SheetContent for slide direction
+- shadcn/ui v4 DropdownMenu/Sheet/Tooltip use `render` prop on Trigger to compose with other components (e.g., `<SheetTrigger render={<Button />}>`)
+- Layout components go in `components/layout/` — sidebar.tsx, header.tsx
+- Dashboard route group `(dashboard)` with server-side `auth()` check in layout.tsx for auth protection
 
 ---
 
@@ -170,4 +175,24 @@
   - SessionProvider from next-auth/react wraps outermost (before QueryClientProvider) so auth state is available to all queries
   - ReactQueryDevtools auto-hides in production but conditional render with NODE_ENV check is belt-and-suspenders
   - All three packages installed with zero peer dependency issues on Next.js 16
+---
+
+## 2026-04-02 - US-010
+- Created dashboard layout at app/(dashboard)/layout.tsx with server-side auth() check and redirect to /login
+- Created sidebar at components/layout/sidebar.tsx with 5 nav links (Dashboard, Portfolio, Transactions, Watchlist, Alerts)
+- Sidebar collapse/expand controlled by Zustand useUIStore, width transitions w-64 ↔ w-16
+- Collapsed sidebar shows tooltips on hover for nav items
+- Created MobileSidebar component rendered inside Sheet (slide-out from left) for mobile
+- Created header at components/layout/header.tsx with page title (derived from pathname), avatar dropdown, and logout button
+- Header shows hamburger menu on mobile (md:hidden) that opens the Sheet sidebar
+- Added shadcn components: avatar, dropdown-menu, separator, tooltip, sheet
+- Created placeholder dashboard page at app/(dashboard)/dashboard/page.tsx
+- TooltipProvider wraps the dashboard layout for tooltip support
+- Files changed: components/layout/sidebar.tsx, components/layout/header.tsx, app/(dashboard)/layout.tsx, app/(dashboard)/dashboard/page.tsx, components/ui/avatar.tsx, components/ui/dropdown-menu.tsx, components/ui/separator.tsx, components/ui/tooltip.tsx, components/ui/sheet.tsx, package.json, package-lock.json, prd.json, progress.txt
+- **Learnings for future iterations:**
+  - shadcn/ui v4 base-nova uses `render` prop on Trigger components to compose with other elements (e.g., `<SheetTrigger render={<Button />}>`)
+  - TooltipProvider must wrap components using Tooltip — placed in dashboard layout rather than root to keep auth pages light
+  - Server-side `auth()` in layout + `redirect('/login')` provides auth protection without client-side flicker
+  - Page title in header uses a static map of pathname → title; `usePathname()` is client-side so header must be 'use client'
+  - Build output shows `/dashboard` as `ƒ (Dynamic)` due to the `auth()` call in the layout — expected behavior
 ---

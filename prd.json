@@ -150,7 +150,7 @@
         "Layout is protected: unauthenticated users are redirected to /login via server-side auth() check"
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": "Use (dashboard) route group. Add shadcn components: npx shadcn@latest add avatar dropdown-menu separator tooltip sheet. Use Lucide icons: npm i lucide-react (LayoutDashboard, Briefcase, ArrowLeftRight, Eye, Bell, Settings). Sidebar uses cn() for conditional width: w-64 when expanded, w-16 when collapsed. Get session with auth() from auth.ts in the server layout. Redirect with redirect('/login') from next/navigation if no session."
     },
     {
